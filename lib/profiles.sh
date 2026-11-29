@@ -3,7 +3,7 @@
 # CoreType — Dual-Optical Typography Profile Definitions
 #
 # Dual Optical Master Routing (with Apple `trak` baked into GPOS `kern`):
-#   - Weights 350..500 (Body, Chat, UI Labels):  CoreType-SFPro-Text.ttf    (opsz=17, -46 UPM trak)
+#   - Weights 350..500 (Body, Chat, UI Labels):  CoreType-SFPro-Text.ttf    (opsz=17, -44 UPM trak)
 #   - Weights 600..950 (Headers, Titles, Bold):  CoreType-SFPro-Display.ttf (opsz=28, -26 UPM trak)
 #   - Weights 100..300 (Lockscreen Clock, Hero): CoreType-SFPro-Display.ttf (opsz=28, -26 UPM trak)
 
