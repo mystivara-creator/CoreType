@@ -1,7 +1,7 @@
 id=coretype
 name=CoreType
-version=v1.2.2
-versionCode=122
+version=v1.2.3
+versionCode=123
 author=Mystivara
 description=Native Apple CoreText-Parity SF Pro engine (100% iPhone wdth, 2D opsz×wght GPOS FeatureVariations, MiSans avar parity, C++20 epoll GMS watcher, iOS 27 Liquid Glass WebUI & Apple iOS 26.4 Emoji) for HyperOS 1–4 & Android 12–17 (ARM64).
 updateJson=https://raw.githubusercontent.com/mystivara-creator/CoreType/main/update.json
