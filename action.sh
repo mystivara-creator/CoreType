@@ -249,7 +249,8 @@ CT_GMS_EMOJI_BOUND=0
 if [ "$_want_gms_fonts" = "1" ]; then
     ct_bind_gms_latin_fonts "$MODDIR"
 else
-    for _um in /data/data/com.google.android.gms/files/fonts/opentype/*.ttf; do
+    for _um in /data/data/com.google.android.gms/files/fonts/opentype/*.ttf \
+               /data/user/[1-9]*/com.google.android.gms/files/fonts/opentype/*.ttf; do
         [ -f "$_um" ] || continue
         ct_gms_is_latin_ui_font "${_um##*/}" || continue
         if ct_is_mounted "$_um"; then
@@ -261,7 +262,10 @@ fi
 if [ "$_want_emoji" = "1" ] && ct_emoji_master_valid "$MODDIR/fonts/CoreType-AppleEmoji.ttf"; then
     ct_bind_gms_emoji_cache "$MODDIR" "/data/fonts/files"
 else
-    for _ue in /data/fonts/files/*/NotoColorEmoji.ttf /data/data/com.google.android.gms/files/fonts/opentype/*[Ee]moji*.ttf; do
+    for _ue in /data/fonts/files/*/NotoColorEmoji.ttf \
+               /data/data/com.google.android.gms/files/fonts/opentype/*[Ee]moji*.ttf \
+               /data/user/[1-9]*/com.google.android.gms/files/fonts/opentype/*[Ee]moji*.ttf \
+               /data/data/com.facebook.*/app_ras_blobs/*[Ee]moji*.ttf; do
         [ -f "$_ue" ] || continue
         if ct_is_mounted "$_ue"; then
             umount -l "$_ue" 2>/dev/null || true

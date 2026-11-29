@@ -309,7 +309,7 @@ def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int):
 
         is_digit = (cp is not None and 0x0030 <= cp <= 0x0039) or gname.split(".")[0] in digit_prefixes
         if is_digit:
-            # Keep Semi-Display/Display/Bold/Heavy (>= -36) digits at pure 0 UPM; gentle -8 UPM on Text (-46)
+            # Keep Semi-Display/Display/Bold/Heavy (>= -36) digits at pure 0 UPM; gentle -8 UPM on Text (-44)
             if track_units >= -36:
                 continue
             delta = -8
