@@ -31,6 +31,7 @@ ct_verify_all_masters() {
     done
     for _opt in \
         CoreType-SFPro-Flex.ttf \
+        CoreType-SFPro-MiSans.ttf \
         CoreType-SFPro-GMS-Medium.ttf \
         CoreType-SFPro-GMS-Bold.ttf; do
         if [ -f "$_src_dir/$_opt" ] && ! ct_verify_ttf "$_src_dir/$_opt"; then
@@ -117,16 +118,21 @@ ct_sync_stock_slots() {
         ct_sync_font_file "$_src_fonts/CoreType-SFPro-Display-Italic.ttf" "$_moddir/system/fonts/$CT_SLOT_DITAL"
     fi
 
+    # Prefer avar-calibrated CoreType-SFPro-MiSans.ttf (maps Xiaomi wght=335 -> Apple Regular 400)
+    # so HyperOS MiSans mode matches Default mode weight 1:1 while preserving smooth weight slider.
+    _misans_src="$_src_fonts/CoreType-SFPro-MiSans.ttf"
+    [ -f "$_misans_src" ] || _misans_src="$_src_fonts/CoreType-SFPro-Text.ttf"
+
     # HyperOS Latin font slots across /system/fonts, /product/fonts, and /system_ext/fonts
     for _extra_font in MiSansVF_Overlay.ttf MiSansLatinVF.ttf MiSansGlobalVF.ttf; do
         if [ -e "$_sys_fdir/$_extra_font" ]; then
-            ct_sync_font_file "$_src_fonts/CoreType-SFPro-Text.ttf" "$_moddir/system/fonts/$_extra_font"
+            ct_sync_font_file "$_misans_src" "$_moddir/system/fonts/$_extra_font"
         fi
         if [ -e "$_prod_fdir/$_extra_font" ] || [ -e "/system$_prod_fdir/$_extra_font" ]; then
-            ct_sync_font_file "$_src_fonts/CoreType-SFPro-Text.ttf" "$_moddir/system/product/fonts/$_extra_font"
+            ct_sync_font_file "$_misans_src" "$_moddir/system/product/fonts/$_extra_font"
         fi
         if [ "$_sys_fdir" = "/system/fonts" ] && { [ -e "/system_ext/fonts/$_extra_font" ] || [ -e "/system/system_ext/fonts/$_extra_font" ]; }; then
-            ct_sync_font_file "$_src_fonts/CoreType-SFPro-Text.ttf" "$_moddir/system/system_ext/fonts/$_extra_font"
+            ct_sync_font_file "$_misans_src" "$_moddir/system/system_ext/fonts/$_extra_font"
         fi
     done
 
@@ -135,15 +141,15 @@ ct_sync_stock_slots() {
     if [ -n "$CT_CJK_FALLBACK" ]; then
         for _mi_vf in MiSansVF.ttf MiLanProVF.ttf MiSans-Regular.ttf; do
             if [ -e "$_sys_fdir/$_mi_vf" ]; then
-                ct_sync_font_file "$_src_fonts/CoreType-SFPro-Text.ttf" "$_moddir/system/fonts/$_mi_vf"
+                ct_sync_font_file "$_misans_src" "$_moddir/system/fonts/$_mi_vf"
                 CT_MISANS_SLIDER_ACTIVE="1"
             fi
             if [ -e "$_prod_fdir/$_mi_vf" ] || [ -e "/system$_prod_fdir/$_mi_vf" ]; then
-                ct_sync_font_file "$_src_fonts/CoreType-SFPro-Text.ttf" "$_moddir/system/product/fonts/$_mi_vf"
+                ct_sync_font_file "$_misans_src" "$_moddir/system/product/fonts/$_mi_vf"
                 CT_MISANS_SLIDER_ACTIVE="1"
             fi
             if [ "$_sys_fdir" = "/system/fonts" ] && { [ -e "/system_ext/fonts/$_mi_vf" ] || [ -e "/system/system_ext/fonts/$_mi_vf" ]; }; then
-                ct_sync_font_file "$_src_fonts/CoreType-SFPro-Text.ttf" "$_moddir/system/system_ext/fonts/$_mi_vf"
+                ct_sync_font_file "$_misans_src" "$_moddir/system/system_ext/fonts/$_mi_vf"
                 CT_MISANS_SLIDER_ACTIVE="1"
             fi
         done

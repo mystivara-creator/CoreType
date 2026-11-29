@@ -482,7 +482,7 @@ ct_patch_font_xml() {
             return line
         }
         function classify_family(line) {
-            if (line ~ /name="roboto-flex"/) return "flex"
+            if (line ~ /name="(roboto-flex|google-sans-flex)"/) return "flex"
             if (line ~ /name="(sans-serif|mipro|misans|misans-vf|misans-latin|misans-global|mi-sans|miui|google-sans|google-sans-text|google-sans-medium|inter)"/) return "sans"
             if (line ~ /name="sans-serif-condensed"/) return "cond"
             if (line ~ /name="(sans-serif-display|google-sans-display|mipro-display)"/) return "disp"

@@ -2,16 +2,17 @@
 """
 CoreType Font Engineering Pipeline (v1.2.2 — 2D opsz × wght Apple CoreText Parity Engine)
 
-Transforms official Apple SF-Pro.ttf & SF-Pro-Italic.ttf into FIVE ultra-lean,
-optical-calibrated Variable Fonts + TWO GMS static instances for Android 12–17 & HyperOS 1–4:
+Transforms official Apple SF-Pro.ttf & SF-Pro-Italic.ttf into SIX optical-calibrated
+Variable Fonts (including avar-calibrated HyperOS MiSans parity) + TWO GMS static instances:
 
-  1. CoreType-SFPro-Text.ttf           (opsz=17, wght 100..950 + wdth 75..100, wght-adaptive GPOS -46/-32/-20 UPM)
-  2. CoreType-SFPro-Text-Italic.ttf    (opsz=17, wght 100..950, wght-adaptive GPOS -46/-32/-20 UPM)
-  3. CoreType-SFPro-Display.ttf        (opsz=28, wght 100..950 + wdth 75..100, wght-adaptive GPOS -14/-26/-16 UPM)
-  4. CoreType-SFPro-Display-Italic.ttf (opsz=28, wght 100..950, wght-adaptive GPOS -14/-26/-16 UPM)
+  1. CoreType-SFPro-Text.ttf           (opsz=17, wght 100..950 + wdth 75..100, 4-tier wght GPOS -44/-34/-24/-16 UPM)
+  2. CoreType-SFPro-Text-Italic.ttf    (opsz=17, wght 100..950, 4-tier wght GPOS -44/-34/-24/-16 UPM)
+  3. CoreType-SFPro-Display.ttf        (opsz=28, wght 100..950 + wdth 75..100, wght-adaptive GPOS -14/-26/-20/-16 UPM)
+  4. CoreType-SFPro-Display-Italic.ttf (opsz=28, wght 100..950, wght-adaptive GPOS -14/-26/-20/-16 UPM)
   5. CoreType-SFPro-Flex.ttf           (continuous opsz 17..28 + 2D opsz×wght GPOS 1.1 FeatureVariations)
-  6. CoreType-SFPro-GMS-Medium.ttf     (static Text Medium wght=500, opsz=17 for GMS FontsProvider)
-  7. CoreType-SFPro-GMS-Bold.ttf       (static Semi-Display Semibold wght=600, opsz=24 for GMS FontsProvider)
+  6. CoreType-SFPro-MiSans.ttf         (opsz=17 + OpenType avar Xiaomi->Apple wght parity for HyperOS MiSans mode)
+  7. CoreType-SFPro-GMS-Medium.ttf     (static Text Medium wght=500, opsz=17 for GMS FontsProvider)
+  8. CoreType-SFPro-GMS-Bold.ttf       (static Semi-Display Semibold wght=600, opsz=24 for GMS FontsProvider)
 """
 
 import argparse
@@ -705,6 +706,125 @@ def build_optical_master(src_path: Path, out_path: Path, spec: dict) -> None:
     )
 
 
+# HyperOS MiSans weight-scale -> Apple SF Pro weight-scale calibration:
+# Stock Xiaomi MiSansVF.ttf places Regular at wght=335 (not CSS 400), Medium at 400, Demibold at
+# 480, Semibold at 540, Bold at 630, Heavy at 700. By setting fvar.wght.defaultValue=335.0 (keeping
+# gvar default outlines = Apple Regular 400 at design-space 0.0) and composing a strictly monotonic
+# OpenType `avar` map onto Apple's native avar curve, HyperOS MiSans mode renders with 1:1 Apple
+# SF Pro weight parity to Default mode (zero runtime overhead, slider still works smoothly, and
+# post-avar GPOS FeatureVariations stay 100% synchronized).
+MISANS_MASTER_NAME = "CoreType-SFPro-MiSans.ttf"
+MISANS_DEFAULT_WGHT = 335.0
+MISANS_WGHT_ANCHORS = [
+    (150.0, 170.0),  # Xiaomi Thin     -> Apple Thin
+    (250.0, 300.0),  # Xiaomi Light    -> Apple Light
+    (335.0, 400.0),  # Xiaomi Regular  -> Apple Regular (exact 0.0 -> 0.0)
+    (400.0, 485.0),  # Xiaomi Medium   -> Apple Medium
+    (480.0, 550.0),  # Xiaomi Demibold -> Apple Demibold
+    (540.0, 600.0),  # Xiaomi Semibold -> Apple Semibold
+    (630.0, 700.0),  # Xiaomi Bold     -> Apple Bold
+    (700.0, 800.0),  # Xiaomi Heavy    -> Apple Heavy
+]
+
+
+def _linear_norm(val: float, min_v: float, def_v: float, max_v: float) -> float:
+    """Linearly normalize a user-space axis value to [-1.0, 1.0] per OpenType fvar spec."""
+    if val <= min_v:
+        return -1.0
+    if val >= max_v:
+        return 1.0
+    if val < def_v:
+        return (val - def_v) / (def_v - min_v) if def_v > min_v else 0.0
+    if val > def_v:
+        return (val - def_v) / (max_v - def_v) if max_v > def_v else 0.0
+    return 0.0
+
+
+def compute_misans_avar_segments(
+    orig_min: float,
+    orig_def: float,
+    orig_max: float,
+    orig_avar: dict,
+    misans_default: float = MISANS_DEFAULT_WGHT,
+    anchors: list = None,
+) -> dict:
+    """
+    Compose Xiaomi MiSans user-space wght coordinates onto Apple's existing post-avar design-space
+    curve. Satisfies OpenType avar invariants: (-1,-1), (0,0), (1,1) exact and strictly monotonic.
+    """
+    if anchors is None:
+        anchors = MISANS_WGHT_ANCHORS
+    base_avar = orig_avar if orig_avar else {-1.0: -1.0, 0.0: 0.0, 1.0: 1.0}
+    seg = {-1.0: -1.0, 0.0: 0.0, 1.0: 1.0}
+
+    for x_xiaomi, y_apple in anchors:
+        if x_xiaomi <= orig_min or x_xiaomi >= orig_max:
+            continue
+        if abs(x_xiaomi - misans_default) < 1e-6:
+            seg[0.0] = 0.0
+            continue
+        u_new = round(_linear_norm(x_xiaomi, orig_min, misans_default, orig_max), 4)
+        u_orig = _linear_norm(y_apple, orig_min, orig_def, orig_max)
+        d_design = round(max(-1.0, min(1.0, _piecewise_linear_map(u_orig, base_avar))), 4)
+        if u_new not in (-1.0, 0.0, 1.0):
+            seg[u_new] = d_design
+
+    # Enforce strict monotonic non-decreasing invariant across sorted segment keys
+    ordered = {}
+    prev_v = -1.0
+    for k in sorted(seg.keys()):
+        v = seg[k]
+        if k in (-1.0, 0.0, 1.0):
+            v = k
+        elif v < prev_v:
+            v = prev_v
+        ordered[k] = v
+        prev_v = v
+    return ordered
+
+
+def build_misans_calibrated_master(out_dir: Path) -> None:
+    """
+    Derive CoreType-SFPro-MiSans.ttf from CoreType-SFPro-Text.ttf by shifting fvar.wght.defaultValue
+    to Xiaomi's 335.0 and composing an OpenType `avar` table so HyperOS MiSans mode renders at the
+    exact same Apple SF Pro weights as Default mode.
+    """
+    src_path = out_dir / "CoreType-SFPro-Text.ttf"
+    dst_path = out_dir / MISANS_MASTER_NAME
+    with TTFont(str(src_path)) as font:
+        wght_axis = None
+        for axis in font["fvar"].axes:
+            if axis.axisTag == "wght":
+                wght_axis = axis
+                break
+        if wght_axis is None:
+            raise RuntimeError("CoreType-SFPro-Text.ttf missing wght axis for MiSans calibration")
+
+        orig_min = float(wght_axis.minValue)
+        orig_def = float(wght_axis.defaultValue)
+        orig_max = float(wght_axis.maxValue)
+        if "avar" not in font:
+            from fontTools.ttLib import newTable
+            avar = newTable("avar")
+            avar.segments = {a.axisTag: {-1.0: -1.0, 0.0: 0.0, 1.0: 1.0} for a in font["fvar"].axes}
+            font["avar"] = avar
+        orig_avar = dict(font["avar"].segments.get("wght", {-1.0: -1.0, 0.0: 0.0, 1.0: 1.0}))
+
+        new_seg = compute_misans_avar_segments(orig_min, orig_def, orig_max, orig_avar)
+        wght_axis.defaultValue = MISANS_DEFAULT_WGHT
+        font["avar"].segments["wght"] = new_seg
+
+        calibrate_vertical_metrics(font)
+        set_name_records(font, "CoreType SF Pro MiSans", "Regular", "CoreTypeSFProMiSans-Regular")
+        font.save(str(dst_path))
+
+    size_kb = dst_path.stat().st_size / 1024.0
+    print(
+        f"[CoreType] Built MiSans avar-calibrated master {dst_path.name} ({size_kb:.1f} KB) | "
+        f"fvar.wght default={MISANS_DEFAULT_WGHT:.0f}->Apple 400 ({len(new_seg)} avar segments)"
+    )
+
+
 GMS_STATIC_SPECS = [
     {
         "src_master": "CoreType-SFPro-Text.ttf",
@@ -757,10 +877,15 @@ def build_gms_static_instances(out_dir: Path) -> None:
 
 
 def audit_built_fonts(out_dir: Path) -> None:
-    """Verify OS/2 & hhea vertical metrics parity, USE_TYPO_METRICS, static GMS weightClass, and 2D FeatureVariations."""
+    """Verify OS/2 & hhea vertical metrics parity, USE_TYPO_METRICS, static GMS weightClass, MiSans avar, and 2D FeatureVariations."""
     gms_weight_map = {s["out"]: s["weight_class"] for s in GMS_STATIC_SPECS}
     expected_fv_map = {s["out"]: len(s.get("feature_variations") or []) for s in OPTICAL_SPECS}
-    expected_files = [s["out"] for s in OPTICAL_SPECS] + [s["out"] for s in GMS_STATIC_SPECS]
+    expected_fv_map[MISANS_MASTER_NAME] = len(TEXT_WEIGHT_VARIATIONS)
+    expected_files = (
+        [s["out"] for s in OPTICAL_SPECS]
+        + [MISANS_MASTER_NAME]
+        + [s["out"] for s in GMS_STATIC_SPECS]
+    )
     for fname in expected_files:
         fpath = out_dir / fname
         if not fpath.is_file():
@@ -820,10 +945,27 @@ def audit_built_fonts(out_dir: Path) -> None:
                 )
                 assert "wght" in axes and "wdth" in axes, f"Flex missing wght/wdth axes: {axes}"
 
+            if fname == MISANS_MASTER_NAME:
+                axes = {a.axisTag: (a.minValue, a.defaultValue, a.maxValue) for a in font["fvar"].axes}
+                assert "wght" in axes and abs(axes["wght"][1] - MISANS_DEFAULT_WGHT) < 1e-3, (
+                    f"MiSans master default wght invalid: {axes.get('wght')} (expected default={MISANS_DEFAULT_WGHT})"
+                )
+                assert "avar" in font and "wght" in font["avar"].segments, (
+                    f"{fname} missing avar wght calibration segments!"
+                )
+                seg = font["avar"].segments["wght"]
+                assert seg.get(-1.0) == -1.0 and seg.get(0.0) == 0.0 and seg.get(1.0) == 1.0, (
+                    f"Invalid avar endpoints in {fname}: {seg}"
+                )
+                vals = [seg[k] for k in sorted(seg.keys())]
+                assert all(vals[i] <= vals[i + 1] for i in range(len(vals) - 1)), (
+                    f"Non-monotonic avar in {fname}: {seg}"
+                )
+
     print(
-        f"[CoreType] Vertical metrics, continuous opsz & 2D GPOS FeatureVariations audit PASSED "
+        f"[CoreType] Vertical metrics, continuous opsz, MiSans avar & 2D GPOS FeatureVariations audit PASSED "
         f"(ascent={ANDROID_ASCENT}, descent={ANDROID_DESCENT}, ratio={(ANDROID_ASCENT - ANDROID_DESCENT)/2048.0:.4f}, "
-        f"Text wght[-46/-32/-20], Display wght[-14/-26/-16], Flex 2D[7 rules], GMS-Bold opsz=24)"
+        f"Text wght[-44/-34/-24/-16], Display wght[-14/-26/-20/-16], Flex 2D[10 rules], MiSans avar[335->400], GMS-Bold opsz=24)"
     )
 
 
@@ -857,6 +999,18 @@ def self_test_specs() -> int:
     assert abs(_piecewise_linear_map(0.25, seg) - 0.325) < 1e-6
     assert abs(_piecewise_linear_map(0.75, seg) - 0.825) < 1e-6
 
+    # Verify HyperOS MiSans -> Apple SF Pro avar composition (335->400, 400->485, 630->700, monotonic)
+    orig_avar = {-1.0: -1.0, 0.0: 0.0, 0.5: 0.55, 1.0: 1.0}
+    ms_seg = compute_misans_avar_segments(100.0, 400.0, 900.0, orig_avar)
+    assert ms_seg[-1.0] == -1.0 and ms_seg[0.0] == 0.0 and ms_seg[1.0] == 1.0
+    ms_vals = [ms_seg[k] for k in sorted(ms_seg.keys())]
+    assert all(ms_vals[i] <= ms_vals[i + 1] for i in range(len(ms_vals) - 1)), f"Non-monotonic MiSans avar: {ms_seg}"
+    # Xiaomi 400 (Medium) must map to Apple 485 design-space (> 0.15)
+    u_x400 = _linear_norm(400.0, 100.0, MISANS_DEFAULT_WGHT, 900.0)
+    d_x400 = _piecewise_linear_map(u_x400, ms_seg)
+    expected_a485 = _piecewise_linear_map(_linear_norm(485.0, 100.0, 400.0, 900.0), orig_avar)
+    assert abs(d_x400 - expected_a485) < 1e-3, f"MiSans 400 mismatch: got {d_x400} expected {expected_a485}"
+
     # Verify RIBBI compliance on non-RIBBI static subfamilies
     med_names = build_name_records("CoreType SF Pro Text", "Medium", "CoreTypeSFProText-Medium")
     assert med_names[1] == "CoreType SF Pro Text Medium" and med_names[2] == "Regular"
@@ -873,7 +1027,7 @@ def self_test_specs() -> int:
     print(
         f"[PASS] build_fonts.py audit OK: metrics={ANDROID_ASCENT}/{ANDROID_DESCENT} "
         f"(ratio={ratio:.4f}, ascent={ascent_share*100:.1f}%), 2D opsz x wght FeatureVariations across all 5 masters, "
-        f"GMS-Bold opsz=24, full SF Symbols++avar+RIBBI+tnum+calt verified"
+        f"MiSans avar(335->400), GMS-Bold opsz=24, full SF Symbols++RIBBI+tnum+calt verified"
     )
     return 0
 
@@ -922,10 +1076,11 @@ def main() -> int:
                 spec,
             )
 
+        build_misans_calibrated_master(args.out_dir)
         build_gms_static_instances(args.out_dir)
         audit_built_fonts(args.out_dir)
 
-        print("[CoreType] All 5 optical SF Pro variable masters + 2 GMS static instances built & audited!")
+        print("[CoreType] All 6 optical SF Pro variable masters (incl. MiSans avar) + 2 GMS static instances built & audited!")
         return 0
     finally:
         if tmp_dir and tmp_dir.exists():

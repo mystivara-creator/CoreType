@@ -50,8 +50,11 @@ fi
 # Verify /product/fonts/MiSansVF.ttf mount status when MiSans slider is active
 _misans_prod_ok="0"
 if [ "${CT_MISANS_SLIDER_ACTIVE:-0}" = "1" ] && [ -r /product/fonts/MiSansVF.ttf ]; then
+    _mwant_src="$MODDIR/fonts/CoreType-SFPro-MiSans.ttf"
+    [ -f "$_mwant_src" ] || _mwant_src="$MODDIR/fonts/CoreType-SFPro-Text.ttf"
+    _mwant_sz=$(ct_file_size "$_mwant_src")
     _mlive_sz=$(ct_file_size /product/fonts/MiSansVF.ttf)
-    if [ "$_want_sz" -gt 102400 ] && [ "$_want_sz" = "$_mlive_sz" ]; then
+    if [ "$_mwant_sz" -gt 102400 ] && [ "$_mwant_sz" = "$_mlive_sz" ]; then
         _misans_prod_ok="1"
     fi
 fi
