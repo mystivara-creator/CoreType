@@ -885,6 +885,18 @@
       showToast(on ? "Tinted solid surfaces enabled" : "Liquid Glass enabled");
     });
 
+    // External Community & Support Links (Android Intent via KSU bridge + browser fallback)
+    document.querySelectorAll(".ios-link-row[data-url]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = btn.dataset.url || "";
+        if (!/^https:\/\/[a-zA-Z0-9._~:/?#[\]@!$&'()*+,;=%-]+$/.test(url)) return;
+        const res = await execShell(`am start -a android.intent.action.VIEW -d '${url}' >/dev/null 2>&1`);
+        if (res.code !== 0) {
+          window.open(url, "_blank", "noopener,noreferrer");
+        }
+      });
+    });
+
     // Restore last tab in session
     try {
       const lastTab = sessionStorage.getItem("ct_active_tab");

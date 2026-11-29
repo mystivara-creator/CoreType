@@ -986,3 +986,61 @@ body.reduced-glass .tab-lens {
     transition: none;
   }
 }
+
+/* ==================== SOCIAL & EXTERNAL LINK ROWS ==================== */
+.ios-link-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 16px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  transition: background 140ms ease;
+}
+
+.ios-link-row:active {
+  background: rgba(120, 120, 128, 0.12);
+}
+
+.social-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #FFFFFF;
+}
+
+.social-badge svg {
+  width: 18px;
+  height: 18px;
+}
+
+.social-tg {
+  background: linear-gradient(145deg, #2AABEE, #229ED9);
+}
+
+.social-sb {
+  background: linear-gradient(145deg, #34C759, #1FA34A);
+}
+
+.social-ig {
+  background: linear-gradient(145deg, #F58529, #DD2A7B 55%, #8134AF);
+}
+
+.ios-chevron {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-secondary);
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
