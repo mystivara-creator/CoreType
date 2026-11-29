@@ -29,6 +29,15 @@
       </div>
     </div>
 
+    <!-- Theme Font / Conflicting Font Module Warning (auto-hidden when clean) -->
+    <div id="conflict-banner" class="reboot-bar glass-surface hidden" role="alert">
+      <div class="reboot-dot"></div>
+      <div class="reboot-copy">
+        <strong id="conflict-title">Font Override Detected</strong>
+        <span id="conflict-desc"></span>
+      </div>
+    </div>
+
     <!-- ==================== TAB 1: TYPOGRAPHY ==================== -->
     <section class="tab-panel active" id="tab-typography" data-tab="typography" role="tabpanel">
       <!-- Live System Specimen -->
@@ -43,21 +52,21 @@
         <p class="specimen-body" id="specimen-body">
           Headers &amp; clocks adapt live via <strong>2D CoreText FeatureVariations</strong>
           (Display Thin −14 · Title −26 · Bold −20 · Heavy −14 UPM) while paragraphs &amp; chats
-          breathe with <em>SF Pro Text</em> (−44 → −34 → −24 → −16 UPM) and graduated <code>opsz 17→28</code>.
+          breathe with <em>SF Pro Text</em> (−48 → −36 → −26 → −16 UPM) and graduated <code>opsz 17→28</code>.
         </p>
         <div class="specimen-emoji">&#xF8FF; ✨ 🔥 🥹 🫶🏻 🎧 🇮🇩</div>
         <div class="specimen-meta">
           <span id="specimen-meta-curve">Body 400 · Medium 485 · Header 550 · Bold 650</span>
-          <span>2D opsz×wght (−44→−34→−24→−14)</span>
+          <span>2D opsz×wght (−48→−36→−26→−14)</span>
         </div>
       </div>
 
       <!-- Quick Presets -->
       <div class="ios-section-header">Quick Presets</div>
       <div class="preset-strip" id="preset-group" role="group" aria-label="Quick Typography Presets">
-        <button class="preset-pill interactive-glow selected" data-preset="apple_ref" data-bias="0" data-contrast="balanced" aria-pressed="true" type="button">
+        <button class="preset-pill interactive-glow selected" data-preset="apple_ref" data-bias="0" data-contrast="apple_native" aria-pressed="true" type="button">
           <span class="preset-name">Apple Reference</span>
-          <span class="preset-sub">Bias 0 · Balanced</span>
+          <span class="preset-sub">Bias 0 · Native</span>
         </button>
         <button class="preset-pill interactive-glow" data-preset="crisp_light" data-bias="-20" data-contrast="soft" aria-pressed="false" type="button">
           <span class="preset-name">Crisp Light</span>
@@ -97,37 +106,37 @@
           <div class="row-sub" style="margin-bottom:10px">Visual separation between body (400) &amp; section titles (600–800)</div>
           <div class="ios-segmented" id="contrast-group" role="radiogroup" aria-label="Header Contrast">
             <button class="seg-btn interactive-glow" data-contrast="soft" role="radio" aria-checked="false" type="button">Soft</button>
-            <button class="seg-btn interactive-glow selected" data-contrast="balanced" role="radio" aria-checked="true" type="button">Balanced</button>
-            <button class="seg-btn interactive-glow" data-contrast="apple_native" role="radio" aria-checked="false" type="button">Apple Native</button>
+            <button class="seg-btn interactive-glow" data-contrast="balanced" role="radio" aria-checked="false" type="button">Balanced</button>
+            <button class="seg-btn interactive-glow selected" data-contrast="apple_native" role="radio" aria-checked="true" type="button">Apple Native</button>
           </div>
         </div>
       </div>
       <div class="ios-section-footer">
-        Applies in HyperOS <strong>Default</strong> font mode. HyperOS <strong>MiSans</strong> mode uses the native system Font Weight slider.
+        Applies in HyperOS <strong>Default</strong> font mode. HyperOS <strong>MiSans</strong> mode uses the native system Font Weight slider with 1:1 Apple <code>avar</code> parity.
       </div>
 
       <!-- Optical Width Profile -->
       <div class="ios-section-header">Optical Width Profile</div>
       <div class="ios-group" id="profile-list" role="radiogroup" aria-label="Optical Width Profile">
-        <button class="ios-check-row interactive-glow" data-profile="dynamic_optical" role="radio" aria-checked="true" type="button">
+        <button class="ios-check-row interactive-glow" data-profile="native_pro" role="radio" aria-checked="true" type="button">
           <div class="row-copy">
             <div class="row-title-line">
-              <span class="row-title">iOS Optical Dynamic</span>
+              <span class="row-title">iOS Native Pro</span>
               <span class="mini-tag">Recommended</span>
             </div>
-            <div class="row-sub">Pure SF Pro shapes (wdth 96.5 / 97.0) + Apple GPOS tracking for zero HyperOS clipping.</div>
+            <div class="row-sub">100% authentic iPhone width (wdth 100.0) + Apple HIG −48 UPM CoreText tracking.</div>
           </div>
           <span class="ios-checkmark" aria-hidden="true">✓</span>
         </button>
 
         <div class="ios-sep"></div>
 
-        <button class="ios-check-row interactive-glow" data-profile="native_pro" role="radio" aria-checked="false" type="button">
+        <button class="ios-check-row interactive-glow" data-profile="dynamic_optical" role="radio" aria-checked="false" type="button">
           <div class="row-copy">
             <div class="row-title-line">
-              <span class="row-title">iOS Native Pro</span>
+              <span class="row-title">iOS Optical Dynamic</span>
             </div>
-            <div class="row-sub">100% uncompressed Apple width (wdth 100.0) with baked Apple iOS tracking curve.</div>
+            <div class="row-sub">Slightly condensed SF Pro shapes (wdth 96.5 / 97.0) for extra narrow HyperOS layouts.</div>
           </div>
           <span class="ios-checkmark" aria-hidden="true">✓</span>
         </button>

@@ -405,7 +405,7 @@
     const sc = parseInt(tm.sync_count || "0", 10);
     document.getElementById("tm-syncs").textContent = `${sc} ${sc === 1 ? "sync" : "syncs"}`;
 
-    const tTrak = tm.active_text_tracking_upm || "-44";
+    const tTrak = tm.active_text_tracking_upm || "-48";
     const dTrak = tm.active_display_tracking_upm || "-26";
     document.getElementById("tm-trak").textContent = `${tTrak} / ${dTrak} UPM`;
 
@@ -526,7 +526,7 @@
           gms_emoji_mounted: "4",
           sync_count: "3",
           last_sync_latency_us: "840",
-          active_text_tracking_upm: "-44",
+          active_text_tracking_upm: "-48",
           active_display_tracking_upm: "-26",
         },
         {}
@@ -633,6 +633,52 @@
       `${st.bootloop_guard === "healthy" ? "Healthy" : (st.bootloop_guard || "Active")} · ${ota} (${gl} GMS)`;
 
     updateRebootBanner();
+    checkOverrides();
+  }
+
+  async function checkOverrides() {
+    const banner = document.getElementById("conflict-banner");
+    const titleEl = document.getElementById("conflict-title");
+    const descEl = document.getElementById("conflict-desc");
+    if (!banner || !titleEl || !descEl) return;
+
+    const cmd = [
+      "theme=0",
+      "if [ -s /data/system/theme/fonts/Roboto-Regular.ttf ] || [ -s /data/system/theme_magic/fonts/Roboto-Regular.ttf ]; then theme=1; fi",
+      "mods=''",
+      "for d in /data/adb/modules/*; do",
+      "  [ -d \"$d\" ] || continue",
+      "  n=\"${d##*/}\"",
+      "  [ \"$n\" = coretype ] && continue",
+      "  [ -f \"$d/disable\" ] || [ -f \"$d/remove\" ] && continue",
+      "  if [ -d \"$d/system/fonts\" ] || [ -d \"$d/system/product/fonts\" ] || [ -f \"$d/system/etc/font_fallback.xml\" ] || [ -f \"$d/system/etc/fonts.xml\" ]; then",
+      "    mods=\"${mods:+${mods}, }${n}\"",
+      "  fi",
+      "done",
+      "printf 'theme=%s\\nmods=%s\\n' \"$theme\" \"$mods\"",
+    ].join("\n");
+
+    const res = await execShell(cmd);
+    if (res.code !== 0) return;
+    const info = parseProps(res.out);
+    const hasTheme = info.theme === "1";
+    const mods = (info.mods || "").trim();
+
+    if (mods && hasTheme) {
+      titleEl.textContent = "Theme & Font Module Conflict";
+      descEl.textContent = `Active Xiaomi Theme font + conflicting module (${mods}). Switch Display → Font to Default/MiSans and disable other font modules.`;
+      banner.classList.remove("hidden");
+    } else if (mods) {
+      titleEl.textContent = "Conflicting Font Module Detected";
+      descEl.textContent = `Another active module (${mods}) modifies system fonts and may override CoreType.`;
+      banner.classList.remove("hidden");
+    } else if (hasTheme) {
+      titleEl.textContent = "Xiaomi Theme Font Active";
+      descEl.textContent = "A custom Xiaomi Theme font in /data/system/theme/fonts/ may override system SF Pro. Select Default or MiSans in Settings → Display → Font.";
+      banner.classList.remove("hidden");
+    } else {
+      banner.classList.add("hidden");
+    }
   }
 
   function setupListeners() {

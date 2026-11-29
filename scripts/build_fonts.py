@@ -59,8 +59,8 @@ ANDROID_BBOX_YMIN = -555
 #   Large Display (-24 UPM) optical thresholds combined with weight-adaptive breathing.
 TEXT_WEIGHT_VARIATIONS = [
     {"conditions": [("wght", 760.0, None)], "track_units": -16, "space_track": -8, "label": "Text-Heavy"},
-    {"conditions": [("wght", 620.0, None)], "track_units": -24, "space_track": -11, "label": "Text-Bold"},
-    {"conditions": [("wght", 480.0, None)], "track_units": -34, "space_track": -14, "label": "Text-Medium"},
+    {"conditions": [("wght", 600.0, None)], "track_units": -26, "space_track": -11, "label": "Text-Bold"},
+    {"conditions": [("wght", 480.0, None)], "track_units": -36, "space_track": -14, "label": "Text-Medium"},
 ]
 
 DISPLAY_WEIGHT_VARIATIONS = [
@@ -75,11 +75,11 @@ FLEX_2D_VARIATIONS = [
     {"conditions": [("opsz", 24.0, None), ("wght", 580.0, None)], "track_units": -20, "space_track": -9, "label": "Display-Bold"},
     {"conditions": [("opsz", 24.0, None)], "track_units": -24, "space_track": -10, "label": "Display"},
     {"conditions": [("opsz", 20.0, None), ("wght", 750.0, None)], "track_units": -16, "space_track": -8, "label": "SemiDisplay-Heavy"},
-    {"conditions": [("opsz", 20.0, None), ("wght", 620.0, None)], "track_units": -24, "space_track": -11, "label": "SemiDisplay-Bold"},
-    {"conditions": [("opsz", 20.0, None)], "track_units": -34, "space_track": -14, "label": "SemiDisplay"},
+    {"conditions": [("opsz", 20.0, None), ("wght", 600.0, None)], "track_units": -26, "space_track": -11, "label": "SemiDisplay-Bold"},
+    {"conditions": [("opsz", 20.0, None)], "track_units": -36, "space_track": -14, "label": "SemiDisplay"},
     {"conditions": [("wght", 760.0, None)], "track_units": -16, "space_track": -8, "label": "Text-Heavy"},
-    {"conditions": [("wght", 620.0, None)], "track_units": -24, "space_track": -11, "label": "Text-Bold"},
-    {"conditions": [("wght", 480.0, None)], "track_units": -34, "space_track": -14, "label": "Text-Medium"},
+    {"conditions": [("wght", 600.0, None)], "track_units": -26, "space_track": -11, "label": "Text-Bold"},
+    {"conditions": [("wght", 480.0, None)], "track_units": -36, "space_track": -14, "label": "Text-Medium"},
 ]
 
 OPTICAL_SPECS = [
@@ -88,8 +88,8 @@ OPTICAL_SPECS = [
         "out": "CoreType-SFPro-Text.ttf",
         "is_italic": False,
         "opsz": 17.0,
-        "default_wdth": 96.5,
-        "track_units": -44,
+        "default_wdth": 100.0,
+        "track_units": -48,
         "space_track": -18,
         "feature_variations": TEXT_WEIGHT_VARIATIONS,
         "family": "CoreType SF Pro Text",
@@ -102,7 +102,7 @@ OPTICAL_SPECS = [
         "is_italic": True,
         "opsz": 17.0,
         "default_wdth": None,
-        "track_units": -44,
+        "track_units": -48,
         "space_track": -18,
         "feature_variations": TEXT_WEIGHT_VARIATIONS,
         "family": "CoreType SF Pro Text",
@@ -114,7 +114,7 @@ OPTICAL_SPECS = [
         "out": "CoreType-SFPro-Display.ttf",
         "is_italic": False,
         "opsz": 28.0,
-        "default_wdth": 97.0,
+        "default_wdth": 100.0,
         "track_units": -26,
         "space_track": -12,
         "feature_variations": DISPLAY_WEIGHT_VARIATIONS,
@@ -140,8 +140,8 @@ OPTICAL_SPECS = [
         "out": "CoreType-SFPro-Flex.ttf",
         "is_italic": False,
         "opsz": (17.0, 17.0, 28.0),
-        "default_wdth": 96.5,
-        "track_units": -44,
+        "default_wdth": 100.0,
+        "track_units": -48,
         "space_track": -18,
         "feature_variations": FLEX_2D_VARIATIONS,
         "family": "CoreType SF Pro Flex",
@@ -714,16 +714,17 @@ def build_optical_master(src_path: Path, out_path: Path, spec: dict) -> None:
 # SF Pro weight parity to Default mode (zero runtime overhead, slider still works smoothly, and
 # post-avar GPOS FeatureVariations stay 100% synchronized).
 MISANS_MASTER_NAME = "CoreType-SFPro-MiSans.ttf"
-MISANS_DEFAULT_WGHT = 335.0
+MISANS_DEFAULT_WGHT = 330.0
 MISANS_WGHT_ANCHORS = [
-    (150.0, 170.0),  # Xiaomi Thin     -> Apple Thin
-    (250.0, 300.0),  # Xiaomi Light    -> Apple Light
-    (335.0, 400.0),  # Xiaomi Regular  -> Apple Regular (exact 0.0 -> 0.0)
-    (400.0, 485.0),  # Xiaomi Medium   -> Apple Medium
-    (480.0, 550.0),  # Xiaomi Demibold -> Apple Demibold
-    (540.0, 600.0),  # Xiaomi Semibold -> Apple Semibold
-    (630.0, 700.0),  # Xiaomi Bold     -> Apple Bold
-    (700.0, 800.0),  # Xiaomi Heavy    -> Apple Heavy
+    (150.0, 170.0),  # Xiaomi Thin       -> Apple Thin
+    (200.0, 245.0),  # Xiaomi ExtraLight -> Apple UltraLight/Light
+    (250.0, 320.0),  # Xiaomi Light      -> Apple Light
+    (330.0, 400.0),  # Xiaomi Regular    -> Apple Regular (exact 0.0 -> 0.0)
+    (380.0, 495.0),  # Xiaomi Medium     -> Apple Medium
+    (450.0, 585.0),  # Xiaomi Demibold   -> Apple Semibold
+    (520.0, 660.0),  # Xiaomi Semibold   -> Apple Bold
+    (630.0, 740.0),  # Xiaomi Bold       -> Apple Heavy
+    (700.0, 820.0),  # Xiaomi Heavy      -> Apple Black
 ]
 
 
@@ -829,7 +830,7 @@ GMS_STATIC_SPECS = [
     {
         "src_master": "CoreType-SFPro-Text.ttf",
         "out": "CoreType-SFPro-GMS-Medium.ttf",
-        "coords": {"wght": 500.0, "wdth": 96.5},
+        "coords": {"wght": 510.0, "wdth": 100.0},
         "weight_class": 500,
         "family": "CoreType SF Pro Text",
         "subfamily": "Medium",
@@ -838,7 +839,7 @@ GMS_STATIC_SPECS = [
     {
         "src_master": "CoreType-SFPro-Flex.ttf",
         "out": "CoreType-SFPro-GMS-Bold.ttf",
-        "coords": {"opsz": 24.0, "wght": 600.0, "wdth": 97.0},
+        "coords": {"opsz": 24.0, "wght": 610.0, "wdth": 100.0},
         "weight_class": 600,
         "family": "CoreType SF Pro Display",
         "subfamily": "Semibold",
@@ -985,7 +986,7 @@ def self_test_specs() -> int:
 
     flex_specs = [s for s in OPTICAL_SPECS if s["out"] == "CoreType-SFPro-Flex.ttf"]
     assert len(flex_specs) == 1 and flex_specs[0]["opsz"] == (17.0, 17.0, 28.0), "Flex opsz must preserve Apple 17..28 domain"
-    assert flex_specs[0]["track_units"] == -44 and len(flex_specs[0]["feature_variations"]) == 10, (
+    assert flex_specs[0]["track_units"] == -48 and len(flex_specs[0]["feature_variations"]) == 10, (
         "Flex 2D FeatureVariations must define 10 ordered opsz x wght rules"
     )
     gms_bold = [s for s in GMS_STATIC_SPECS if s["out"] == "CoreType-SFPro-GMS-Bold.ttf"]
@@ -999,17 +1000,17 @@ def self_test_specs() -> int:
     assert abs(_piecewise_linear_map(0.25, seg) - 0.325) < 1e-6
     assert abs(_piecewise_linear_map(0.75, seg) - 0.825) < 1e-6
 
-    # Verify HyperOS MiSans -> Apple SF Pro avar composition (335->400, 400->485, 630->700, monotonic)
+    # Verify HyperOS 3 MiSans -> Apple SF Pro avar composition (330->400, 380->495, 450->585, monotonic)
     orig_avar = {-1.0: -1.0, 0.0: 0.0, 0.5: 0.55, 1.0: 1.0}
     ms_seg = compute_misans_avar_segments(100.0, 400.0, 900.0, orig_avar)
     assert ms_seg[-1.0] == -1.0 and ms_seg[0.0] == 0.0 and ms_seg[1.0] == 1.0
     ms_vals = [ms_seg[k] for k in sorted(ms_seg.keys())]
     assert all(ms_vals[i] <= ms_vals[i + 1] for i in range(len(ms_vals) - 1)), f"Non-monotonic MiSans avar: {ms_seg}"
-    # Xiaomi 400 (Medium) must map to Apple 485 design-space (> 0.15)
-    u_x400 = _linear_norm(400.0, 100.0, MISANS_DEFAULT_WGHT, 900.0)
-    d_x400 = _piecewise_linear_map(u_x400, ms_seg)
-    expected_a485 = _piecewise_linear_map(_linear_norm(485.0, 100.0, 400.0, 900.0), orig_avar)
-    assert abs(d_x400 - expected_a485) < 1e-3, f"MiSans 400 mismatch: got {d_x400} expected {expected_a485}"
+    # Xiaomi 380 (Medium in mi_fonts_customization.xml) must map to Apple 495 design-space
+    u_x380 = _linear_norm(380.0, 100.0, MISANS_DEFAULT_WGHT, 900.0)
+    d_x380 = _piecewise_linear_map(u_x380, ms_seg)
+    expected_a495 = _piecewise_linear_map(_linear_norm(495.0, 100.0, 400.0, 900.0), orig_avar)
+    assert abs(d_x380 - expected_a495) < 1e-3, f"MiSans 380 mismatch: got {d_x380} expected {expected_a495}"
 
     # Verify RIBBI compliance on non-RIBBI static subfamilies
     med_names = build_name_records("CoreType SF Pro Text", "Medium", "CoreTypeSFProText-Medium")
@@ -1026,8 +1027,8 @@ def self_test_specs() -> int:
 
     print(
         f"[PASS] build_fonts.py audit OK: metrics={ANDROID_ASCENT}/{ANDROID_DESCENT} "
-        f"(ratio={ratio:.4f}, ascent={ascent_share*100:.1f}%), 2D opsz x wght FeatureVariations across all 5 masters, "
-        f"MiSans avar(335->400), GMS-Bold opsz=24, full SF Symbols++RIBBI+tnum+calt verified"
+        f"(ratio={ratio:.4f}, ascent={ascent_share*100:.1f}%), 100% iPhone wdth + 2D opsz x wght FeatureVariations, "
+        f"MiSans avar(330->400), GMS-Bold opsz=24, full SF Symbols++RIBBI+tnum+calt verified"
     )
     return 0
 

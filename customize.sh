@@ -70,16 +70,16 @@ ct_init_dirs
 # Reset Bootloop Guard counter on fresh install
 printf '0\n' > "$CT_DATA_DIR/boot_attempts"
 
-ACTIVE_PROFILE=$(ct_conf_get "profile" "dynamic_optical")
+ACTIVE_PROFILE=$(ct_conf_get "profile" "native_pro")
 if ! ct_profile_valid "$ACTIVE_PROFILE"; then
-    ACTIVE_PROFILE="dynamic_optical"
+    ACTIVE_PROFILE="native_pro"
 fi
 ct_load_profile "$ACTIVE_PROFILE"
 ct_conf_set "profile" "$CT_PROFILE"
 ct_conf_set "applied_profile" "$CT_PROFILE"
 
 WEIGHT_BIAS=$(ct_conf_get "weight_bias" "0")
-CONTRAST_MODE=$(ct_conf_get "contrast_mode" "balanced")
+CONTRAST_MODE=$(ct_conf_get "contrast_mode" "apple_native")
 ct_load_weight_curve "$WEIGHT_BIAS" "$CONTRAST_MODE"
 ct_conf_set "weight_bias" "$CT_WEIGHT_BIAS"
 ct_conf_set "applied_weight_bias" "$CT_WEIGHT_BIAS"
