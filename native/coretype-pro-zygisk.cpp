@@ -20,7 +20,10 @@
 #include <fcntl.h>
 #include <jni.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <unistd.h>
+
+#include "zygisk.hpp"
 #endif
 
 namespace coretype_pro {
@@ -144,79 +147,18 @@ bool pro_engine_enabled_in_config() {
     return sv.find("pro_engine_enabled=0") == std::string_view::npos;
 }
 
-// ==================== ZYGISK API v4 MINIMAL ABI ====================
-namespace zygisk {
-
-enum Option : int {
-    FORCE_DENYLIST_UNMOUNT = 0,
-    DLCLOSE_MODULE_LIBRARY = 1,
-};
-
-enum StateFlag : uint32_t {
-    PROCESS_GRANTED_ROOT = (1u << 0),
-    PROCESS_ON_DENYLIST = (1u << 1),
-};
-
-struct AppSpecializeArgs {
-    jint& uid;
-    jint& gid;
-    jintArray& gids;
-    jint& runtime_flags;
-    jobjectArray& rlimits;
-    jint& mount_external;
-    jstring& se_info;
-    jstring& nice_name;
-    jstring& instruction_set;
-    jstring& app_data_dir;
-    jintArray* fds_to_ignore;
-    jboolean* is_child_zygote;
-    jboolean* is_top_app;
-    jobjectArray* pkg_data_info_list;
-    jobjectArray* whitelisted_data_info_list;
-    jboolean* mount_data_mirror;
-    jboolean* mount_storage_mirror;
-};
-
-struct ServerSpecializeArgs {
-    jint& uid;
-    jint& gid;
-    jintArray& gids;
-    jint& runtime_flags;
-    jlong& permitted_capabilities;
-    jlong& effective_capabilities;
-};
-
-struct ApiTable {
-    void* impl;
-    bool (*registerModule)(ApiTable*, void*);
-    void (*hookJniNativeMethods)(JNIEnv*, const char*, JNINativeMethod*, int);
-    void (*pltHookRegister)(dev_t, ino_t, const char*, void*, void**);
-    bool (*exemptFd)(int);
-    bool (*pltHookCommit)();
-    int (*connectCompanion)(void*);
-    void (*setOption)(void*, Option);
-    int (*getModuleDir)(void*);
-    uint32_t (*getFlags)(void*);
-};
-
-struct ModuleAbi {
-    long api_version;
-    void* impl;
-    void (*preAppSpecialize)(void*, AppSpecializeArgs*);
-    void (*postAppSpecialize)(void*, const AppSpecializeArgs*);
-    void (*preServerSpecialize)(void*, ServerSpecializeArgs*);
-    void (*postServerSpecialize)(void*, const ServerSpecializeArgs*);
-};
-
-class CoreTypeProModule {
+class CoreTypeProModule : public zygisk::ModuleBase {
 public:
-    CoreTypeProModule(ApiTable* api, JNIEnv* env) : api_(api), env_(env) {}
+    void onLoad(zygisk::Api* api, JNIEnv* env) override {
+        api_ = api;
+        env_ = env;
+    }
 
-    void preAppSpecialize(AppSpecializeArgs* args) {
+    void preAppSpecialize(zygisk::AppSpecializeArgs* args) override {
         if (!api_ || !args) return;
-        const uint32_t flags = api_->getFlags ? api_->getFlags(api_->impl) : 0;
-        if ((flags & PROCESS_ON_DENYLIST) != 0) {
-            api_->setOption(api_->impl, DLCLOSE_MODULE_LIBRARY);
+        const uint32_t flags = api_->getFlags();
+        if ((flags & zygisk::PROCESS_ON_DENYLIST) != 0) {
+            api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY);
             return;
         }
         std::string_view proc_name;
@@ -230,18 +172,18 @@ public:
             env_->ReleaseStringUTFChars(args->nice_name, raw_name);
         }
         if (skip) {
-            api_->setOption(api_->impl, DLCLOSE_MODULE_LIBRARY);
+            api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY);
             return;
         }
         active_ = true;
     }
 
-    void postAppSpecialize(const AppSpecializeArgs* /*args*/) {
-        if (!active_ || !api_ || !api_->pltHookRegister || !api_->pltHookCommit) return;
+    void postAppSpecialize(const zygisk::AppSpecializeArgs* /*args*/) override {
+        if (!active_ || !api_) return;
 
         struct stat st {};
         if (::stat("/system/lib64/libhwui.so", &st) != 0) {
-            api_->setOption(api_->impl, DLCLOSE_MODULE_LIBRARY);
+            api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY);
             return;
         }
 
@@ -259,59 +201,32 @@ public:
                               reinterpret_cast<void*>(&hooked_ft_load_glyph),
                               &g_orig_ft_load_glyph);
 
-        if (!api_->pltHookCommit() || (!g_orig_ft_new_memory_face && !g_orig_ft_load_glyph)) {
-            api_->setOption(api_->impl, DLCLOSE_MODULE_LIBRARY);
+        (void)api_->pltHookCommit();
+        // NEVER set DLCLOSE_MODULE_LIBRARY if even a single hook is active in memory.
+        if (!g_orig_ft_new_memory_face && !g_orig_ft_load_glyph) {
+            api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY);
         }
     }
 
-    void preServerSpecialize(ServerSpecializeArgs* /*args*/) {
-        if (api_ && api_->setOption) {
-            api_->setOption(api_->impl, DLCLOSE_MODULE_LIBRARY);
+    void preServerSpecialize(zygisk::ServerSpecializeArgs* /*args*/) override {
+        if (api_) {
+            api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY);
         }
     }
-
-    void postServerSpecialize(const ServerSpecializeArgs* /*args*/) {}
 
 private:
-    ApiTable* api_;
-    JNIEnv* env_;
+    zygisk::Api* api_ = nullptr;
+    JNIEnv* env_ = nullptr;
     bool active_ = false;
 };
-
-static ModuleAbi g_abi{};
-
-}  // namespace zygisk
-
-extern "C" [[gnu::visibility("default")]] void zygisk_module_entry(
-    zygisk::ApiTable* api_table, JNIEnv* env) {
-    if (!api_table || !api_table->registerModule) return;
-    static zygisk::CoreTypeProModule* instance = nullptr;
-    instance = new zygisk::CoreTypeProModule(api_table, env);
-
-    zygisk::g_abi.api_version = 4;
-    zygisk::g_abi.impl = instance;
-    zygisk::g_abi.preAppSpecialize = [](void* self, zygisk::AppSpecializeArgs* args) {
-        static_cast<zygisk::CoreTypeProModule*>(self)->preAppSpecialize(args);
-    };
-    zygisk::g_abi.postAppSpecialize = [](void* self, const zygisk::AppSpecializeArgs* args) {
-        static_cast<zygisk::CoreTypeProModule*>(self)->postAppSpecialize(args);
-    };
-    zygisk::g_abi.preServerSpecialize = [](void* self, zygisk::ServerSpecializeArgs* args) {
-        static_cast<zygisk::CoreTypeProModule*>(self)->preServerSpecialize(args);
-    };
-    zygisk::g_abi.postServerSpecialize = [](void* self, const zygisk::ServerSpecializeArgs* args) {
-        static_cast<zygisk::CoreTypeProModule*>(self)->postServerSpecialize(args);
-    };
-
-    if (!api_table->registerModule(api_table, &zygisk::g_abi)) {
-        delete instance;
-        instance = nullptr;
-    }
-}
 
 #endif  // !CORETYPE_PRO_HOST_TEST
 
 }  // namespace coretype_pro
+
+#if !defined(CORETYPE_PRO_HOST_TEST)
+REGISTER_ZYGISK_MODULE(coretype_pro::CoreTypeProModule)
+#endif
 
 #if defined(CORETYPE_PRO_HOST_TEST)
 #include <cassert>
