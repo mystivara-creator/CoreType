@@ -624,6 +624,21 @@
       }
     }
 
+    const proAvailable = st.pro_edition === "1";
+    const proToggle = document.getElementById("pro-engine-toggle");
+    if (proToggle) {
+      const proEnabled = (cf.pro_engine_enabled || "1") !== "0";
+      proToggle.disabled = !proAvailable;
+      proToggle.checked = proAvailable && proEnabled;
+      if (!proAvailable) {
+        document.getElementById("pro-engine-tag").textContent = "Pro Only";
+        document.getElementById("pro-engine-desc").textContent =
+          "Flash CoreType-Pro.zip (Zygisk ARM64) to enable CoreText Retina stem darkening.";
+      } else {
+        document.getElementById("pro-engine-tag").textContent = "Active";
+      }
+    }
+
     const { gl, ge } = renderLiveTelemetry(tm, st);
     const curveTag = romCurve === "aosp_linear" ? "AOSP Linear" : "HyperOS Auto";
     const appliedBiasTag = appliedBias > 0 ? `+${appliedBias}` : `${appliedBias}`;
@@ -995,6 +1010,26 @@
           showToast(next ? "True Apple Italic ON · Reboot to apply" : "True Apple Italic OFF · Reboot to apply");
         } finally {
           trueItalicToggle.disabled = stockItalAvail;
+        }
+      });
+    }
+
+    // CoreType Pro Zygisk CoreText Retina Rasterizer Toggle (applies to newly launched apps)
+    const proToggle = document.getElementById("pro-engine-toggle");
+    if (proToggle) {
+      proToggle.addEventListener("change", async () => {
+        const next = proToggle.checked;
+        proToggle.disabled = true;
+        try {
+          const wres = await writeConfKey("pro_engine_enabled", next ? "1" : "0");
+          if (wres.code > 0) {
+            proToggle.checked = !next;
+            showToast("Failed to save Pro engine setting", true);
+            return;
+          }
+          showToast(next ? "CoreText Retina ON · Restart apps to apply" : "CoreText Retina OFF · Restart apps to apply");
+        } finally {
+          proToggle.disabled = false;
         }
       });
     }

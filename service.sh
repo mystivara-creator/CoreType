@@ -102,10 +102,14 @@ fi
 
 _ota_state=$(ct_conf_get "ota_status" "synced")
 
+_pro_edition="0"
+[ -f "$MODDIR/zygisk/arm64-v8a.so" ] && _pro_edition="1"
+
 ct_write_state() {
     _w_mode="$1"
     ct_state_write_all \
         "status=$_status" \
+        "pro_edition=$_pro_edition" \
         "profile=$CT_PROFILE" \
         "profile_label=$CT_PROFILE_LABEL" \
         "wdth_text=$CT_WDTH_TEXT" \

@@ -68,6 +68,17 @@ jobs:
             echo "ERROR: coretype-watchd must not depend on libc++_shared.so!"
             exit 1
           fi
+          mkdir -p zygisk
+          "$CXX" -O2 -std=c++20 -shared -fPIC -fvisibility=hidden \
+            -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections \
+            -Wl,--gc-sections -static-libstdc++ -Wall -Wextra -Werror -s \
+            native/coretype-pro-zygisk.cpp -o zygisk/arm64-v8a.so
+          file zygisk/arm64-v8a.so
+          ls -lh zygisk/arm64-v8a.so
+          if readelf -d zygisk/arm64-v8a.so | grep -q 'libc++_shared'; then
+            echo "ERROR: zygisk/arm64-v8a.so must not depend on libc++_shared.so!"
+            exit 1
+          fi
 
       - name: Build optical-calibrated SF Pro variable fonts (iOS 27.x + Continuous opsz Flex)
         run: |
@@ -182,6 +193,24 @@ jobs:
             -x '*.DS_Store'
           ls -lh "dist/CoreType-${VERSION}-Full.zip"
 
+      - name: Package CoreType Pro (SF Pro + Apple iOS Emoji + Zygisk CoreText Retina Engine)
+        run: |
+          VERSION=$(grep '^version=' module.prop | cut -d= -f2)
+          zip -r9 "dist/CoreType-${VERSION}-Pro.zip" \
+            module.prop \
+            customize.sh \
+            post-fs-data.sh \
+            service.sh \
+            action.sh \
+            uninstall.sh \
+            bin/ \
+            zygisk/ \
+            lib/ \
+            fonts/ \
+            webroot/ \
+            -x '*.DS_Store'
+          ls -lh "dist/CoreType-${VERSION}-Pro.zip"
+
       - name: Upload CoreType Lite artifact
         uses: actions/upload-artifact@v4
         with:
@@ -194,6 +223,12 @@ jobs:
           name: CoreType-Full-Zip
           path: dist/CoreType-*-Full.zip
 
+      - name: Upload CoreType Pro artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoreType-Pro-Zip
+          path: dist/CoreType-*-Pro.zip
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -205,10 +240,13 @@ jobs:
             echo "ERROR: Git tag ($TAG) does not match module.prop version ($MOD_VER)!"
             exit 1
           fi
+          PRO_ZIP="dist/CoreType-${TAG}-Pro.zip"
           FULL_ZIP="dist/CoreType-${TAG}-Full.zip"
           LITE_ZIP="dist/CoreType-${TAG}-Lite.zip"
+          PRO_SHA=$(sha256sum "$PRO_ZIP" | awk '{print $1}')
           FULL_SHA=$(sha256sum "$FULL_ZIP" | awk '{print $1}')
           LITE_SHA=$(sha256sum "$LITE_ZIP" | awk '{print $1}')
+          PRO_SZ=$(du -h "$PRO_ZIP" | awk '{print $1}')
           FULL_SZ=$(du -h "$FULL_ZIP" | awk '{print $1}')
           LITE_SZ=$(du -h "$LITE_ZIP" | awk '{print $1}')
 
@@ -220,22 +258,23 @@ jobs:
           ### Editions
           | Edition | File | Size | SHA-256 |
           | :--- | :--- | :---: | :--- |
-          | **Full** *(SF Pro + Continuous opsz Flex + C++20 epoll Daemon + MiSans Slider + iOS 26.4 Emoji)* | \`CoreType-${TAG}-Full.zip\` | ~${FULL_SZ} | \`${FULL_SHA}\` |
-          | **Lite** *(SF Pro + Continuous opsz Flex + C++20 epoll Daemon + MiSans Slider)* | \`CoreType-${TAG}-Lite.zip\` | ~${LITE_SZ} | \`${LITE_SHA}\` |
+          | **Pro** *(Full + Zygisk CoreText Retina Stem Darkening & FreeType Light-Target Engine)* | \`CoreType-${TAG}-Pro.zip\` | ~${PRO_SZ} | \`${PRO_SHA}\` |
+          | **Full** *(Plug-and-Play · 0 Zygisk · SF Pro + Continuous opsz Flex + MiSans avar + iOS 26.4 Emoji)* | \`CoreType-${TAG}-Full.zip\` | ~${FULL_SZ} | \`${FULL_SHA}\` |
+          | **Lite** *(Plug-and-Play · 0 Zygisk · SF Pro + Continuous opsz Flex + MiSans avar)* | \`CoreType-${TAG}-Lite.zip\` | ~${LITE_SZ} | \`${LITE_SHA}\` |
 
           ---
 
           ### Highlights
-          - **100% Native iPhone SF Pro Proportions & 2D (\`opsz\` × \`wght\`) GPOS \`FeatureVariations\`:** Un-squished \`wdth=100.0\` across **all 6 variable masters** (including \`CoreType-SFPro-MiSans.ttf\` with OpenType \`avar\` \`330 → 400\` Xiaomi-to-Apple weight parity), Apple HIG \`−48 → −36 → −26 → −16 UPM\` 4-tier Text tracking with \`r/f/t\` anti-collision clearance under Bold Text, graduated Flex \`opsz 17 → 18 → 21 → 24 → 28\`, and \`google-sans-flex\` XML support.
-          - **iOS 27 Liquid Glass WebUI (100% Weight-Curve Parity & Conflict Detection):** Exact 1:1 live specimen preview matching \`lib/font_xml.sh\`, atomic multi-key config writes, \`Pending Reboot\` & Xiaomi Theme/module conflict warning banner, \`updateJson\` 1-tap KernelSU/Magisk OTA updates, and auto-refreshing Engine telemetry.
-          - **Ultra-Lean C++20 Event-Driven Daemon (\`coretype-watchd\`, ARM64):** Streamed 8 KB \`/proc/self/mountinfo\` parser (**< 300 KB private RAM**, 0% idle CPU), inode-aware \`WatchManager\` (\`IN_MOVE_SELF\` + \`IN_MOVED_TO | IN_ISDIR\` + \`IN_Q_OVERFLOW\`), instant \`epoll\` FBE shutdown, PID \`/proc/<pid>/cmdline\` safety, and read-only \`action.sh --diag\`.
-          - **4:1 Vertical Metrics Parity, Full Apple Symbols (\`\` \`U+F8FF\` + SF Symbols) & Apple iOS 26.4 Emoji:** \`1968 / −492\` CJK-aligned metrics with pinned \`head.yMax/yMin\` (\`2160 / −555\`) so **100% full Apple SF Symbols & \`\`** stay intact without inflating Android notification cards or circular Settings badges, plus KernelSU-umount-safe Apple iOS 26.4 Color Emoji.
+          - **CoreType Pro Edition (Zygisk ARM64 CoreText Retina Rasterizer):** Optional 3rd flagship edition adding a zero-crash C++20 Zygisk PLT hook (\`zygisk/arm64-v8a.so\`) into \`libhwui.so -> libft2.so\` enabling Apple/Adobe Retina stem darkening (\`no-stem-darkening=0\`) & \`FT_LOAD_TARGET_LIGHT\` while skipping \`system_server\` and denylisted banking apps.
+          - **100% Native iPhone SF Pro Proportions & Uniform Apple Kerning:** Un-squished \`wdth=100.0\` across **all 6 variable masters** (including \`CoreType-SFPro-MiSans.ttf\` with OpenType \`avar\` \`330 → 400\` Xiaomi-to-Apple weight parity), Apple HIG \`−48 → −36 → −26 → −16 UPM\` 4-tier Text tracking, graduated Flex \`opsz 17 → 18 → 21 → 24 → 28\`, and \`google-sans-flex\` XML support.
+          - **iOS 27 Solid-Core Liquid Glass WebUI:** Preserve Stock MiSans toggle, opt-in True Apple Italic (HyperOS 3+), One-Tap Refresh App Caches, Copy Diagnostic Summary, Xiaomi Theme/module conflict warning banner, \`updateJson\` 1-tap OTA updates, and Telegram/Sociabuzz/Instagram links.
+          - **Ultra-Lean C++20 Event-Driven Daemon (\`coretype-watchd\`, ARM64):** Streamed 8 KB \`/proc/self/mountinfo\` parser (**< 300 KB private RAM**, 0% idle CPU), inode-aware \`WatchManager\`, pinned \`head.yMax/yMin\` (\`2160 / −555\`) preserving **100% full Apple SF Symbols & \`\`**, and Apple iOS 26.4 Color Emoji.
 
           ---
 
           ### KernelSU / KernelSU-Next Note
           - Keep global **\`Umount modules\`** **OFF** (with \`Superuser\` **OFF**) for everyday apps where you want SF Pro & Apple iOS Emoji, and enable \`Custom → Umount modules = ON\` specifically for banking / e-wallet apps.
-          - If Gboard retains old Google emoji previews on first boot, clear **Gboard cache** once (not data).
+          - If Gboard retains old Google emoji previews on first boot, tap **Refresh App Caches** in WebUI.
 
           ---
 
@@ -243,9 +282,9 @@ jobs:
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$FULL_ZIP" "$LITE_ZIP" --clobber
+            gh release upload "$TAG" "$PRO_ZIP" "$FULL_ZIP" "$LITE_ZIP" --clobber
           else
-            gh release create "$TAG" "$FULL_ZIP" "$LITE_ZIP" \
-              --title "CoreType ${TAG} — Dual-Optical SF Pro & iOS 26.4 Emoji" \
+            gh release create "$TAG" "$PRO_ZIP" "$FULL_ZIP" "$LITE_ZIP" \
+              --title "CoreType ${TAG} — CoreText-Parity SF Pro, iOS 26.4 Emoji & Pro Zygisk Edition" \
               --notes-file /tmp/release_notes.md
           fi

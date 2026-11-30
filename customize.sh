@@ -170,9 +170,16 @@ if [ -f "$MODPATH/bin/coretype-watchd" ]; then
     set_perm "$MODPATH/bin/coretype-watchd" 0 0 0755
     ct_ui_print "- Native C++20 Event Daemon (coretype-watchd): INSTALLED"
 fi
+PRO_EDITION="0"
+if [ -f "$MODPATH/zygisk/arm64-v8a.so" ]; then
+    set_perm "$MODPATH/zygisk/arm64-v8a.so" 0 0 0644
+    PRO_EDITION="1"
+    ct_ui_print "- Edition: PRO | CoreText Retina Rasterizer (Zygisk ARM64): INSTALLED"
+fi
 
 ct_state_write_all \
     "status=pending_reboot" \
+    "pro_edition=$PRO_EDITION" \
     "profile=$CT_PROFILE" \
     "profile_label=$CT_PROFILE_LABEL" \
     "wdth_text=$CT_WDTH_TEXT" \

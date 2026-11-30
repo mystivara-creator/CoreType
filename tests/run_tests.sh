@@ -549,6 +549,14 @@ if [ -n "$_cxx" ]; then
         else
             fail "coretype-watchd --version or --oneshot check failed (ver=$_wd_ver prop=$_prop_ver)"
         fi
+        PRO_TEST_BIN="$TMP_DIR/coretype-pro-test"
+        if g++ -O2 -std=c++20 -DCORETYPE_PRO_HOST_TEST -Wall -Wextra -Werror \
+            "$REPO_ROOT/native/coretype-pro-zygisk.cpp" -o "$PRO_TEST_BIN" 2>/dev/null \
+            && "$PRO_TEST_BIN" >/dev/null 2>&1; then
+            pass "Compiled & passed native/coretype-pro-zygisk.cpp host self-test (-Wall -Wextra -Werror)"
+        else
+            fail "native/coretype-pro-zygisk.cpp host self-test failed"
+        fi
     fi
 else
     printf '  [SKIP] no host C++20 compiler installed\n'
