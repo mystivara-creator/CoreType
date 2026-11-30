@@ -206,8 +206,8 @@ ct_patch_all_xmls() {
         fi
     done
 
-    # HyperOS 3/4 /system_ext/etc/hyper_font_fallback.xml & hyper_fonts.xml targets
-    for _hxml in hyper_font_fallback.xml hyper_fonts.xml; do
+    # HyperOS 1–4 /system_ext/etc/hyper_* and miui_* XML targets
+    for _hxml in hyper_font_fallback.xml hyper_fonts.xml miui_font_fallback.xml miui_fonts.xml; do
         _hbak="$_stock_dir/$_hxml"
         _hdst="$_moddir/system/system_ext/etc/$_hxml"
 

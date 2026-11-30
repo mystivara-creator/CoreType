@@ -25,7 +25,7 @@ ct_ui_print() {
 
 ct_ui_print " "
 ct_ui_print "============================================="
-ct_ui_print "  CoreType — CoreText-Parity Engine v1.2.2"
+ct_ui_print "  CoreType — CoreText-Parity Engine v1.2.3"
 ct_ui_print "  by Mystivara | HyperOS 1–4 (Android 12–17)"
 ct_ui_print "============================================="
 
@@ -55,7 +55,7 @@ fi
 if [ "$_ct_is_hyperos" != "1" ] \
     && [ ! -r /system_ext/etc/hyper_font_fallback.xml ] \
     && [ ! -e /product/fonts/MiSansVF.ttf ]; then
-    abort "! Unsupported ROM detected. CoreType v1.2.2 is exclusively engineered for Xiaomi HyperOS (HyperOS 1–4 / Android 12–17)."
+    abort "! Unsupported ROM detected. CoreType v1.2.3 is exclusively engineered for Xiaomi HyperOS (HyperOS 1–4 / Android 12–17)."
 fi
 ct_ui_print "- Platform: ARM64 | HyperOS ${_ct_hos_name:-${_ct_miui_ver:-detected}} (Android ${_ct_android_rel})"
 
@@ -70,16 +70,16 @@ ct_init_dirs
 # Reset Bootloop Guard counter on fresh install
 printf '0\n' > "$CT_DATA_DIR/boot_attempts"
 
-ACTIVE_PROFILE=$(ct_conf_get "profile" "dynamic_optical")
+ACTIVE_PROFILE=$(ct_conf_get "profile" "native_pro")
 if ! ct_profile_valid "$ACTIVE_PROFILE"; then
-    ACTIVE_PROFILE="dynamic_optical"
+    ACTIVE_PROFILE="native_pro"
 fi
 ct_load_profile "$ACTIVE_PROFILE"
 ct_conf_set "profile" "$CT_PROFILE"
 ct_conf_set "applied_profile" "$CT_PROFILE"
 
 WEIGHT_BIAS=$(ct_conf_get "weight_bias" "0")
-CONTRAST_MODE=$(ct_conf_get "contrast_mode" "balanced")
+CONTRAST_MODE=$(ct_conf_get "contrast_mode" "apple_native")
 ct_load_weight_curve "$WEIGHT_BIAS" "$CONTRAST_MODE"
 ct_conf_set "weight_bias" "$CT_WEIGHT_BIAS"
 ct_conf_set "applied_weight_bias" "$CT_WEIGHT_BIAS"
@@ -184,7 +184,7 @@ ct_state_write_all \
     "optical_engine=coretext_parity_2d_fv_epoll" \
     "bootloop_guard=armed"
 
-ct_log "Installed CoreType v1.2.2 (profile=$CT_PROFILE curve=${CT_ROM_CURVE:-hyperos_mipro}/bias=$CT_WEIGHT_BIAS/$CT_CONTRAST_MODE xmls=$CT_PATCHED_COUNT misans=$CT_MISANS_SLIDER_ACTIVE gms_fonts=$GMS_FONTS_ENABLED emoji=$CT_EMOJI_ACTIVE/$CT_EMOJI_AVAILABLE)"
+ct_log "Installed CoreType v1.2.3 (profile=$CT_PROFILE curve=${CT_ROM_CURVE:-hyperos_mipro}/bias=$CT_WEIGHT_BIAS/$CT_CONTRAST_MODE xmls=$CT_PATCHED_COUNT misans=$CT_MISANS_SLIDER_ACTIVE gms_fonts=$GMS_FONTS_ENABLED emoji=$CT_EMOJI_ACTIVE/$CT_EMOJI_AVAILABLE)"
 
 ct_ui_print "- Self-Healing Bootloop Guard: ARMED"
 ct_ui_print "- OTA Auto-Resync: ENABLED"

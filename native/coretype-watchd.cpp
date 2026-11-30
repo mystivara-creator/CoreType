@@ -45,7 +45,7 @@ namespace {
 constexpr int kDebounceMs = 250;
 constexpr int kRecoveryBackoffMs[] = {1000, 3000, 10000};
 constexpr int kRecoveryStepCount = 3;
-constexpr int kTextTrackingUpm = -44;
+constexpr int kTextTrackingUpm = -48;
 constexpr int kDisplayTrackingUpm = -26;
 constexpr char kSelinuxSystemFile[] = "u:object_r:system_file:s0";
 
@@ -822,7 +822,7 @@ bool parse_args(int argc, char** argv, Config& cfg) {
         } else if (arg == "--no-fbe-wait") {
             cfg.skip_fbe_wait = true;
         } else if (arg == "--version") {
-            std::puts("coretype-watchd 1.2.2");
+            std::puts("coretype-watchd 1.2.3");
             return false;
         } else if (arg == "--help") {
             std::puts("Usage: coretype-watchd [--moddir PATH] [--datadir PATH] [--rundir PATH] [--oneshot] [--no-fbe-wait]");

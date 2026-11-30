@@ -27,8 +27,8 @@ Installing raw Apple `SF-Pro.ttf` on Android/HyperOS always feels lifeless and b
   - **Universal HyperOS 1 / 2 / 3 / 4 MiSans + Font Weight Slider Support:** Automatically detects a safe separate CJK fallback (`MiSansTCVF.ttf`, `MiSansL3.otf`, or `NotoSansCJK-Regular.ttc`) so BOTH **`Default`** (full Dual-Optical + Dynamic Curve) and **`MiSans`** (with HyperOS's live Font Weight slider + weight-adaptive tracking) render SF Pro with **zero CJK tofu boxes**.
   - **Apple iOS 26.4 Color Emoji Engine (Full Edition):** Android-native CBDT/CBLC Apple Emoji with non-destructive read-only bind-mounting over BOTH Android `/data/fonts/files/` AND Google Play Services `FontsProvider` / Jetpack `EmojiCompat` caches (`/data/data/com.google.android.gms/files/fonts/opentype/*Emoji*.ttf`) — plus an instant **WebUI ON/OFF toggle**.
   - **Two Automatic CI Editions:**
-    - **`CoreType-v1.2.2-Lite.zip`** — 2D CoreText-Parity SF Pro (Full Apple Symbols + ``) + Continuous `opsz` Flex + Dynamic Curve + Native C++20 `coretype-watchd` + Universal GMS Fonts + MiSans Slider
-    - **`CoreType-v1.2.2-Full.zip`** — Everything in Lite + Apple iOS 26.4 Emoji
+    - **`CoreType-v1.2.3-Lite.zip`** — 2D CoreText-Parity SF Pro (Full Apple Symbols + ``) + Continuous `opsz` Flex + Dynamic Curve + Native C++20 `coretype-watchd` + Universal GMS Fonts + MiSans Slider
+    - **`CoreType-v1.2.3-Full.zip`** — Everything in Lite + Apple iOS 26.4 Emoji
 - **Native C++20 Event-Driven Daemon (`native/coretype-watchd.cpp`):**
   - **Zero-Polling `epoll` + `inotify` + Dual `timerfd` + `signalfd`:** Sleeps completely in `epoll_wait(..., -1)` with **0% idle CPU**, **0 wakelock**, and **< 300 KB private RAM** (`aarch64` static-libstdc++, stripped).
   - **100% Orthogonal Runtime Namespace (`/dev/.coretype/`):** Uses atomic `flock(2)` (`watchd.lock`), `watchd.pid`, and `telemetry.prop` inside global mount namespace (`/proc/1/ns/mnt`) — never touches `/sys` or `/proc` hardware tuning (100% orthogonal to `CoreFlow-Engine`).

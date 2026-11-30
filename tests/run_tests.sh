@@ -436,7 +436,7 @@ if [ -n "$_cxx" ]; then
             && grep -q '^watch_health=healthy$' "$WD_RUN/telemetry.prop" \
             && grep -q '^watch_recoveries=0$' "$WD_RUN/telemetry.prop" \
             && grep -q '^sync_count=1$' "$WD_RUN/telemetry.prop" \
-            && grep -q '^active_text_tracking_upm=-44$' "$WD_RUN/telemetry.prop" \
+            && grep -q '^active_text_tracking_upm=-48$' "$WD_RUN/telemetry.prop" \
             && grep -q '^active_display_tracking_upm=-26$' "$WD_RUN/telemetry.prop"; then
             pass "coretype-watchd booted in epoll mode & emitted valid telemetry.prop (watch_health=healthy)"
         else
@@ -540,7 +540,7 @@ if [ -n "$_cxx" ]; then
         _prop_ver=$(awk -F= '$1=="version"{sub(/^v/,"",$2);print $2;exit}' "$REPO_ROOT/module.prop" 2>/dev/null || true)
         WD_ONE_RUN="$TMP_DIR/wd_oneshot_run"
         if [ "$_wd_ver" = "coretype-watchd ${_prop_ver}" ] \
-            && [ "$_prop_ver" = "1.2.2" ] \
+            && [ "$_prop_ver" = "1.2.3" ] \
             && "$WATCHD_TEST_BIN" --moddir "$WD_MOD" --datadir "$WD_DATA" --rundir "$WD_ONE_RUN" \
                 --gms-files "$WD_GMS" --data-fonts "$WD_DF" --oneshot \
             && [ -s "$WD_ONE_RUN/telemetry.prop" ] \

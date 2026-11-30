@@ -100,7 +100,7 @@ ct_export_diag() {
         fi
 
         printf '\n=== ACTIVE FONT XML VERIFICATION ===\n'
-        for _xml in /system/etc/font_fallback.xml /system_ext/etc/hyper_font_fallback.xml /system/etc/fonts.xml /system_ext/etc/hyper_fonts.xml; do
+        for _xml in /system/etc/font_fallback.xml /system_ext/etc/hyper_font_fallback.xml /system_ext/etc/miui_font_fallback.xml /system/etc/fonts.xml /system_ext/etc/hyper_fonts.xml /system_ext/etc/miui_fonts.xml; do
             if [ -r "$_xml" ]; then
                 _has_ct="0"
                 _has_opsz="0"
