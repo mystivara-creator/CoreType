@@ -96,6 +96,18 @@ EMOJI_ENABLED=$(ct_conf_get "emoji_enabled" "1")
 ct_conf_set "emoji_enabled" "$EMOJI_ENABLED"
 ct_conf_set "applied_emoji" "$EMOJI_ENABLED"
 
+PRESERVE_MISANS=$(ct_conf_get "preserve_misans" "0")
+[ "$PRESERVE_MISANS" = "1" ] || PRESERVE_MISANS="0"
+CT_PRESERVE_MISANS="$PRESERVE_MISANS"
+ct_conf_set "preserve_misans" "$PRESERVE_MISANS"
+ct_conf_set "applied_preserve_misans" "$PRESERVE_MISANS"
+
+TRUE_ITALIC=$(ct_conf_get "true_italic" "0")
+[ "$TRUE_ITALIC" = "1" ] || TRUE_ITALIC="0"
+CT_TRUE_ITALIC="$TRUE_ITALIC"
+ct_conf_set "true_italic" "$TRUE_ITALIC"
+ct_conf_set "applied_true_italic" "$TRUE_ITALIC"
+
 # Record current ROM fingerprint for automatic HyperOS/Android OTA re-sync
 BUILD_FP=$(ct_get_fingerprint)
 [ -n "$BUILD_FP" ] && ct_conf_set "build_fingerprint" "$BUILD_FP"
@@ -176,6 +188,9 @@ ct_state_write_all \
     "slot_disp=$CT_SLOT_DISP" \
     "slot_flex=${CT_SLOT_FLEX:-$CT_SLOT_TEXT}" \
     "slot_ital=$CT_SLOT_ITAL" \
+    "stock_ital_avail=${CT_STOCK_ITAL_AVAIL:-0}" \
+    "true_italic=$TRUE_ITALIC" \
+    "preserve_misans=$PRESERVE_MISANS" \
     "misans_slider=$CT_MISANS_SLIDER_ACTIVE" \
     "cjk_fallback=${CT_CJK_FALLBACK:-none}" \
     "emoji_available=$CT_EMOJI_AVAILABLE" \

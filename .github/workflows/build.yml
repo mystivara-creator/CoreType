@@ -23,6 +23,27 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq p7zip-full cpio shellcheck zip python3-fonttools libharfbuzz-bin
 
+      - name: Verify version sync (module.prop, update.json & coretype-watchd)
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          prop = dict(
+              line.split("=", 1)
+              for line in pathlib.Path("module.prop").read_text().splitlines()
+              if "=" in line
+          )
+          upd = json.loads(pathlib.Path("update.json").read_text())
+          cpp = pathlib.Path("native/coretype-watchd.cpp").read_text()
+          ver = prop["version"].strip()
+          code = int(prop["versionCode"].strip())
+          ver_num = ver.lstrip("v")
+          assert upd["version"] == ver, f"update.json version {upd['version']} != module.prop {ver}"
+          assert int(upd["versionCode"]) == code, f"update.json versionCode {upd['versionCode']} != module.prop {code}"
+          assert ver in upd["zipUrl"] and ver in upd["changelog"], f"update.json URLs out of sync with {ver}"
+          assert f'coretype-watchd {ver_num}' in cpp, f"coretype-watchd.cpp version != {ver_num}"
+          print(f"[PASS] Version sync gate OK: {ver} (versionCode={code})")
+          PY
+
       - name: Run POSIX test suite, C++20 daemon tests & linters
         run: sh tests/run_tests.sh
 
@@ -99,8 +120,8 @@ jobs:
           assert [g["ax"] for g in ms_330] == [g["ax"] for g in tx_400] and [g["dx"] for g in ms_330] == [g["dx"] for g in tx_400], f"MiSans wght=330 did not match Text wght=400 1:1!"
           ms_380_dx = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=380", "--output-format=json", "fonts/CoreType-SFPro-MiSans.ttf", "Typography"], text=True)))
           assert min(g["dx"] for g in ms_330) < ms_380_dx < 0, f"MiSans wght=380 did not trigger Medium tracking relaxation ({min(g['dx'] for g in ms_330)} -> {ms_380_dx})!"
-          u_rn = json.loads(subprocess.check_output(["hb-shape", "--variations=wght=400", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Username"], text=True))
-          assert u_rn[3]["dx"] > u_rn[4]["dx"], f"Lowercase r did not get anti-collision clearance in Username: {u_rn[3]} vs {u_rn[4]}"
+          u_rn = json.loads(subprocess.check_output(["hb-shape", "--variations=wght=400", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Instagram"], text=True))
+          assert u_rn[5]["dx"] == u_rn[6]["dx"] < 0, f"Expected uniform Apple tracking on 'ra' in Instagram: {u_rn[5]} vs {u_rn[6]}"
           dsp_thn = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=200", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
           dsp_reg = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=500", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
           dsp_bld = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=650", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))

@@ -167,6 +167,26 @@ if [ "${1:-}" = "--diag" ]; then
     exit $?
 fi
 
+if [ "${1:-}" = "--refresh-cache" ]; then
+    # Safe cache-only clear for Gboard (never touches user data/dictionary) + force-stop Gboard & Play Store
+    rm -rf /data/data/com.google.android.inputmethod.latin/cache/* \
+           /data/data/com.google.android.inputmethod.latin/code_cache/* \
+           /data/user_de/0/com.google.android.inputmethod.latin/cache/* 2>/dev/null || true
+    if command -v am >/dev/null 2>&1; then
+        am force-stop com.google.android.inputmethod.latin 2>/dev/null || true
+        am force-stop com.android.vending 2>/dev/null || true
+    fi
+    if [ -r "$PID_FILE" ]; then
+        _rpid=$(tr -cd '0-9' < "$PID_FILE" 2>/dev/null)
+        if ct_pid_matches "$_rpid" 'coretype-watchd'; then
+            kill -USR1 "$_rpid" 2>/dev/null || true
+        fi
+    fi
+    ct_log "Refreshed Gboard cache + restarted Gboard/Play Store + triggered GMS sync"
+    printf 'Refreshed Gboard cache, restarted Gboard & Play Store, and synced GMS.\n'
+    exit 0
+fi
+
 _want_gms_fonts=$(ct_conf_get "gms_fonts_enabled" "1")
 [ "$_want_gms_fonts" = "0" ] || _want_gms_fonts="1"
 _want_emoji=$(ct_conf_get "emoji_enabled" "1")

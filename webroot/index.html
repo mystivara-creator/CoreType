@@ -182,9 +182,46 @@
           </div>
           <button id="sync-gms-btn" class="ios-pill-btn interactive-glow" type="button">Sync Now</button>
         </div>
+
+        <div class="ios-sep"></div>
+
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title">Refresh App Caches</div>
+            <div class="row-sub" id="refresh-cache-desc">Clears Gboard cache only (keeps data &amp; dictionary), restarts Gboard &amp; Play Store, and re-syncs GMS.</div>
+          </div>
+          <button id="refresh-cache-btn" class="ios-pill-btn ios-pill-secondary interactive-glow" type="button">Refresh</button>
+        </div>
       </div>
       <div class="ios-section-footer">
         Toggling Universal GMS App Fonts automatically signals <code>coretype-watchd</code> via <code>SIGUSR1</code> — takes effect immediately with 0 reboot.
+      </div>
+
+      <div class="ios-section-header">HyperOS Slot Controls (Reboot Required)</div>
+      <div class="ios-group">
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title">Preserve Stock MiSans</div>
+            <div class="row-sub">Keep original Xiaomi MiSans untouched. Use <strong>Default</strong> for iOS SF Pro and <strong>MiSans</strong> for stock Xiaomi font.</div>
+          </div>
+          <label class="ios-switch" aria-label="Toggle Preserve Stock MiSans">
+            <input type="checkbox" id="preserve-misans-toggle" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
+        <div class="ios-sep"></div>
+
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title" id="true-italic-title">True Apple Italic (HyperOS 3+)</div>
+            <div class="row-sub" id="true-italic-desc">Enables native SF Pro Italic on ROMs without stock italic slots. Keep OFF if KSU-umounted banking apps crash on italic text.</div>
+          </div>
+          <label class="ios-switch" aria-label="Toggle True Apple Italic">
+            <input type="checkbox" id="true-italic-toggle" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
       </div>
 
       <div class="ios-section-header">System Emoji &amp; Diagnostics</div>
@@ -205,9 +242,12 @@
         <div class="ios-row">
           <div class="row-copy">
             <div class="row-title">One-Tap Diagnostic Bundle</div>
-            <div class="row-sub" id="diag-desc">Read-only report (telemetry, mount anti-duplication &amp; XML audit) saved to /sdcard/Download/coretype-diag.txt.</div>
+            <div class="row-sub" id="diag-desc">Read-only report saved to /sdcard/Download/coretype-diag.txt or copy a quick summary for Telegram.</div>
           </div>
-          <button id="export-diag-btn" class="ios-pill-btn ios-pill-secondary interactive-glow" type="button">Export</button>
+          <div class="row-right-inline">
+            <button id="copy-diag-btn" class="ios-pill-btn ios-pill-secondary interactive-glow" type="button">Copy</button>
+            <button id="export-diag-btn" class="ios-pill-btn ios-pill-secondary interactive-glow" type="button">Export</button>
+          </div>
         </div>
       </div>
       <div class="ios-section-footer">

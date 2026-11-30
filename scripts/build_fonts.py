@@ -325,19 +325,6 @@ def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int):
             # Parentheses, brackets, quotation marks & slash -> crisp 45% optical clearance
             delta = int(round(track_units * 0.45))
             x_place = int(round(delta / 2.0))
-        elif cp in (0x0072, 0x0155, 0x0157, 0x0159):
-            # Lowercase 'r' has an open right terminal; 50% tracking prevents `rn` -> `m`
-            # fusion (e.g. "Username" -> "Usemame") even with Android Accessibility Bold Text ON.
-            delta = int(round(track_units * 0.50))
-            x_place = int(round(delta / 2.0))
-        elif cp in (0x0066, 0x0192):
-            # Lowercase 'f' has a prominent right hook; 60% tracking keeps `ff`/`fi`/`fl`/`ft` crisp.
-            delta = int(round(track_units * 0.60))
-            x_place = int(round(delta / 2.0))
-        elif cp in (0x0074, 0x0163, 0x0165, 0x021B):
-            # Lowercase 't' has a right crossbar overhang; 70% tracking keeps `ti`/`tr`/`tt` clean.
-            delta = int(round(track_units * 0.70))
-            x_place = int(round(delta / 2.0))
         elif aw <= 450:
             # Narrow punctuation / thin stems (i, l, ., :, ;) -> gentler proportional tracking
             delta = int(round(track_units * 0.45))

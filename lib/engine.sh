@@ -118,41 +118,43 @@ ct_sync_stock_slots() {
         ct_sync_font_file "$_src_fonts/CoreType-SFPro-Display-Italic.ttf" "$_moddir/system/fonts/$CT_SLOT_DITAL"
     fi
 
-    # Prefer avar-calibrated CoreType-SFPro-MiSans.ttf (maps Xiaomi wght=335 -> Apple Regular 400)
-    # so HyperOS MiSans mode matches Default mode weight 1:1 while preserving smooth weight slider.
-    _misans_src="$_src_fonts/CoreType-SFPro-MiSans.ttf"
-    [ -f "$_misans_src" ] || _misans_src="$_src_fonts/CoreType-SFPro-Text.ttf"
+    if [ "${CT_PRESERVE_MISANS:-0}" != "1" ]; then
+        # Prefer avar-calibrated CoreType-SFPro-MiSans.ttf (maps Xiaomi wght=330 -> Apple Regular 400)
+        # so HyperOS MiSans mode matches Default mode weight 1:1 while preserving smooth weight slider.
+        _misans_src="$_src_fonts/CoreType-SFPro-MiSans.ttf"
+        [ -f "$_misans_src" ] || _misans_src="$_src_fonts/CoreType-SFPro-Text.ttf"
 
-    # HyperOS Latin font slots across /system/fonts, /product/fonts, and /system_ext/fonts
-    for _extra_font in MiSansVF_Overlay.ttf MiSansLatinVF.ttf MiSansGlobalVF.ttf; do
-        if [ -e "$_sys_fdir/$_extra_font" ]; then
-            ct_sync_font_file "$_misans_src" "$_moddir/system/fonts/$_extra_font"
-        fi
-        if [ -e "$_prod_fdir/$_extra_font" ] || [ -e "/system$_prod_fdir/$_extra_font" ]; then
-            ct_sync_font_file "$_misans_src" "$_moddir/system/product/fonts/$_extra_font"
-        fi
-        if [ "$_sys_fdir" = "/system/fonts" ] && { [ -e "/system_ext/fonts/$_extra_font" ] || [ -e "/system/system_ext/fonts/$_extra_font" ]; }; then
-            ct_sync_font_file "$_misans_src" "$_moddir/system/system_ext/fonts/$_extra_font"
-        fi
-    done
-
-    # Universal HyperOS MiSans + Font Weight Slider Support (HyperOS 1/2/3/4):
-    # ONLY enabled when a separate CJK fallback exists on the ROM (zero CJK tofu boxes!).
-    if [ -n "$CT_CJK_FALLBACK" ]; then
-        for _mi_vf in MiSansVF.ttf MiLanProVF.ttf MiSans-Regular.ttf; do
-            if [ -e "$_sys_fdir/$_mi_vf" ]; then
-                ct_sync_font_file "$_misans_src" "$_moddir/system/fonts/$_mi_vf"
-                CT_MISANS_SLIDER_ACTIVE="1"
+        # HyperOS Latin font slots across /system/fonts, /product/fonts, and /system_ext/fonts
+        for _extra_font in MiSansVF_Overlay.ttf MiSansLatinVF.ttf MiSansGlobalVF.ttf; do
+            if [ -e "$_sys_fdir/$_extra_font" ]; then
+                ct_sync_font_file "$_misans_src" "$_moddir/system/fonts/$_extra_font"
             fi
-            if [ -e "$_prod_fdir/$_mi_vf" ] || [ -e "/system$_prod_fdir/$_mi_vf" ]; then
-                ct_sync_font_file "$_misans_src" "$_moddir/system/product/fonts/$_mi_vf"
-                CT_MISANS_SLIDER_ACTIVE="1"
+            if [ -e "$_prod_fdir/$_extra_font" ] || [ -e "/system$_prod_fdir/$_extra_font" ]; then
+                ct_sync_font_file "$_misans_src" "$_moddir/system/product/fonts/$_extra_font"
             fi
-            if [ "$_sys_fdir" = "/system/fonts" ] && { [ -e "/system_ext/fonts/$_mi_vf" ] || [ -e "/system/system_ext/fonts/$_mi_vf" ]; }; then
-                ct_sync_font_file "$_misans_src" "$_moddir/system/system_ext/fonts/$_mi_vf"
-                CT_MISANS_SLIDER_ACTIVE="1"
+            if [ "$_sys_fdir" = "/system/fonts" ] && { [ -e "/system_ext/fonts/$_extra_font" ] || [ -e "/system/system_ext/fonts/$_extra_font" ]; }; then
+                ct_sync_font_file "$_misans_src" "$_moddir/system/system_ext/fonts/$_extra_font"
             fi
         done
+
+        # Universal HyperOS MiSans + Font Weight Slider Support (HyperOS 1/2/3/4):
+        # ONLY enabled when a separate CJK fallback exists on the ROM (zero CJK tofu boxes!).
+        if [ -n "$CT_CJK_FALLBACK" ]; then
+            for _mi_vf in MiSansVF.ttf MiLanProVF.ttf MiSans-Regular.ttf; do
+                if [ -e "$_sys_fdir/$_mi_vf" ]; then
+                    ct_sync_font_file "$_misans_src" "$_moddir/system/fonts/$_mi_vf"
+                    CT_MISANS_SLIDER_ACTIVE="1"
+                fi
+                if [ -e "$_prod_fdir/$_mi_vf" ] || [ -e "/system$_prod_fdir/$_mi_vf" ]; then
+                    ct_sync_font_file "$_misans_src" "$_moddir/system/product/fonts/$_mi_vf"
+                    CT_MISANS_SLIDER_ACTIVE="1"
+                fi
+                if [ "$_sys_fdir" = "/system/fonts" ] && { [ -e "/system_ext/fonts/$_mi_vf" ] || [ -e "/system/system_ext/fonts/$_mi_vf" ]; }; then
+                    ct_sync_font_file "$_misans_src" "$_moddir/system/system_ext/fonts/$_mi_vf"
+                    CT_MISANS_SLIDER_ACTIVE="1"
+                fi
+            done
+        fi
     fi
 
     ct_save_slots
