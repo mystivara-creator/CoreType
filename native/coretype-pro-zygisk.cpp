@@ -129,7 +129,6 @@ using FT_Property_Set_Fn = FT_Error (*)(FT_Library library, const char* module_n
                                         const char* property_name, const void* value);
 
 constexpr FT_Int32 kFT_LOAD_NO_HINTING = (1 << 1);
-constexpr FT_Int32 kFT_LOAD_NO_BITMAP = (1 << 3);
 constexpr FT_Int32 kFT_LOAD_TARGET_MASK = (15 << 16);
 constexpr FT_Int32 kFT_LOAD_TARGET_NORMAL = (0 << 16);
 constexpr FT_Int32 kFT_LOAD_TARGET_LIGHT = (1 << 16);

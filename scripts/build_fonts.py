@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CoreType Font Engineering Pipeline (v1.2.3 — 100% iPhone Native Proportions & 2D opsz × wght CoreText Parity)
+CoreType Font Engineering Pipeline (v1.2.4 — 100% iPhone Native Proportions & 2D opsz × wght CoreText Parity)
 
 Transforms official Apple SF-Pro.ttf & SF-Pro-Italic.ttf into SIX optical-calibrated
 Variable Fonts (including avar-calibrated HyperOS MiSans parity) + TWO GMS static instances:
