@@ -540,7 +540,7 @@ if [ -n "$_cxx" ]; then
         _prop_ver=$(awk -F= '$1=="version"{sub(/^v/,"",$2);print $2;exit}' "$REPO_ROOT/module.prop" 2>/dev/null || true)
         WD_ONE_RUN="$TMP_DIR/wd_oneshot_run"
         if [ "$_wd_ver" = "coretype-watchd ${_prop_ver}" ] \
-            && [ "$_prop_ver" = "1.2.3" ] \
+            && [ "$_prop_ver" = "1.2.4" ] \
             && "$WATCHD_TEST_BIN" --moddir "$WD_MOD" --datadir "$WD_DATA" --rundir "$WD_ONE_RUN" \
                 --gms-files "$WD_GMS" --data-fonts "$WD_DF" --oneshot \
             && [ -s "$WD_ONE_RUN/telemetry.prop" ] \
@@ -548,6 +548,14 @@ if [ -n "$_cxx" ]; then
             pass "coretype-watchd --version (${_prop_ver}) matches module.prop & --oneshot clean exit"
         else
             fail "coretype-watchd --version or --oneshot check failed (ver=$_wd_ver prop=$_prop_ver)"
+        fi
+        PRO_TEST_BIN="$TMP_DIR/coretype-pro-test"
+        if g++ -O2 -std=c++20 -DCORETYPE_PRO_HOST_TEST -Wall -Wextra -Werror \
+            "$REPO_ROOT/native/coretype-pro-zygisk.cpp" -o "$PRO_TEST_BIN" 2>/dev/null \
+            && "$PRO_TEST_BIN" >/dev/null 2>&1; then
+            pass "Compiled & passed native/coretype-pro-zygisk.cpp host self-test (-Wall -Wextra -Werror)"
+        else
+            fail "native/coretype-pro-zygisk.cpp host self-test failed"
         fi
     fi
 else

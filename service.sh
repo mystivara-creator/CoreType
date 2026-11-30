@@ -102,10 +102,14 @@ fi
 
 _ota_state=$(ct_conf_get "ota_status" "synced")
 
+_pro_edition="0"
+[ -f "$MODDIR/zygisk/arm64-v8a.so" ] && _pro_edition="1"
+
 ct_write_state() {
     _w_mode="$1"
     ct_state_write_all \
         "status=$_status" \
+        "pro_edition=$_pro_edition" \
         "profile=$CT_PROFILE" \
         "profile_label=$CT_PROFILE_LABEL" \
         "wdth_text=$CT_WDTH_TEXT" \
@@ -122,6 +126,9 @@ ct_write_state() {
         "slot_disp=$CT_SLOT_DISP" \
         "slot_flex=${CT_SLOT_FLEX:-$CT_SLOT_TEXT}" \
         "slot_ital=$CT_SLOT_ITAL" \
+        "stock_ital_avail=${CT_STOCK_ITAL_AVAIL:-0}" \
+        "true_italic=${CT_TRUE_ITALIC:-0}" \
+        "preserve_misans=${CT_PRESERVE_MISANS:-0}" \
         "misans_slider=${CT_MISANS_SLIDER_ACTIVE:-0}" \
         "misans_prod_mounted=$_misans_prod_ok" \
         "cjk_fallback=${CT_CJK_FALLBACK:-none}" \

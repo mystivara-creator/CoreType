@@ -67,6 +67,17 @@ WANT_EMOJI=$(ct_conf_get "emoji_enabled" "1")
 [ "$WANT_EMOJI" = "0" ] || WANT_EMOJI="1"
 APPLIED_EMOJI=$(ct_conf_get "applied_emoji" "")
 
+WANT_PRESERVE_MISANS=$(ct_conf_get "preserve_misans" "0")
+[ "$WANT_PRESERVE_MISANS" = "1" ] || WANT_PRESERVE_MISANS="0"
+APPLIED_PRESERVE_MISANS=$(ct_conf_get "applied_preserve_misans" "0")
+
+WANT_TRUE_ITALIC=$(ct_conf_get "true_italic" "0")
+[ "$WANT_TRUE_ITALIC" = "1" ] || WANT_TRUE_ITALIC="0"
+APPLIED_TRUE_ITALIC=$(ct_conf_get "applied_true_italic" "0")
+
+CT_PRESERVE_MISANS="$WANT_PRESERVE_MISANS"
+CT_TRUE_ITALIC="$WANT_TRUE_ITALIC"
+
 # 3. Automatic ROM / HyperOS OTA Detection & Resync
 LIVE_FP=$(ct_get_fingerprint)
 SAVED_FP=$(ct_conf_get "build_fingerprint" "")
@@ -86,6 +97,8 @@ if [ "$OTA_CHANGED" = "1" ]; then
         ct_conf_set "applied_contrast_mode" "$CT_CONTRAST_MODE"
         ct_conf_set "rom_curve" "${CT_ROM_CURVE:-hyperos_mipro}"
         ct_conf_set "applied_emoji" "$WANT_EMOJI"
+        ct_conf_set "applied_preserve_misans" "$WANT_PRESERVE_MISANS"
+        ct_conf_set "applied_true_italic" "$WANT_TRUE_ITALIC"
         ct_conf_set "ota_status" "resynced"
         ct_log "OTA resync complete (patched=$CT_PATCHED_COUNT curve=${CT_ROM_CURVE:-hyperos_mipro} emoji=$CT_EMOJI_ACTIVE)"
     else
@@ -97,6 +110,8 @@ if [ "$OTA_CHANGED" = "1" ]; then
 else
     # Verify mapped stock slots exist before mount; repair from masters if missing
     ct_load_slots
+    CT_PRESERVE_MISANS="$WANT_PRESERVE_MISANS"
+    CT_TRUE_ITALIC="$WANT_TRUE_ITALIC"
     _slot_missing=0
     [ -s "$CT_DATA_DIR/slots.conf" ] || _slot_missing=1
     for _req in "$CT_SLOT_TEXT" "$CT_SLOT_DISP" "$CT_SLOT_FLEX" "$CT_SLOT_ITAL" "$CT_SLOT_DITAL"; do
@@ -104,19 +119,31 @@ else
             _slot_missing=1
         fi
     done
-    if [ "$_slot_missing" = "1" ]; then
+    _layout_changed=0
+    if [ "$WANT_PRESERVE_MISANS" != "$APPLIED_PRESERVE_MISANS" ] \
+        || [ "$WANT_TRUE_ITALIC" != "$APPLIED_TRUE_ITALIC" ]; then
+        _layout_changed=1
+    fi
+    if [ "$_slot_missing" = "1" ] || [ "$_layout_changed" = "1" ]; then
         ct_sync_stock_slots "$MODDIR" "/system/fonts" "/product/fonts"
         ct_sync_emoji_slots "$MODDIR" "$WANT_EMOJI" "/system/fonts"
         ct_conf_set "applied_emoji" "$WANT_EMOJI"
-        ct_log "Self-repaired missing stock font slot links from local masters"
+        ct_conf_set "applied_preserve_misans" "$WANT_PRESERVE_MISANS"
+        ct_conf_set "applied_true_italic" "$WANT_TRUE_ITALIC"
+        if [ "$_layout_changed" = "1" ]; then
+            ct_log "Applied slot layout toggle: preserve_misans=$WANT_PRESERVE_MISANS true_italic=$WANT_TRUE_ITALIC"
+        else
+            ct_log "Self-repaired missing stock font slot links from local masters"
+        fi
     elif [ "$WANT_EMOJI" != "$APPLIED_EMOJI" ]; then
         ct_sync_emoji_slots "$MODDIR" "$WANT_EMOJI" "/system/fonts"
         ct_conf_set "applied_emoji" "$WANT_EMOJI"
         ct_log "Applied iOS Emoji toggle: enabled=$WANT_EMOJI active=$CT_EMOJI_ACTIVE"
     fi
 
-    # 4. Apply pending optical profile or dynamic weight curve changes from WebUI
-    if [ "$WANT_PROFILE" != "$APPLIED_PROFILE" ] \
+    # 4. Apply pending optical profile, dynamic weight curve, or layout changes from WebUI
+    if [ "$_layout_changed" = "1" ] \
+        || [ "$WANT_PROFILE" != "$APPLIED_PROFILE" ] \
         || [ "$CT_WEIGHT_BIAS" != "$APPLIED_BIAS" ] \
         || [ "$CT_CONTRAST_MODE" != "$APPLIED_CONTRAST" ]; then
         if ct_patch_all_xmls "$MODDIR" "$WANT_PROFILE" 0 ""; then

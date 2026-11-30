@@ -25,7 +25,7 @@ ct_ui_print() {
 
 ct_ui_print " "
 ct_ui_print "============================================="
-ct_ui_print "  CoreType — CoreText-Parity Engine v1.2.3"
+ct_ui_print "  CoreType — CoreText-Parity Engine v1.2.4"
 ct_ui_print "  by Mystivara | HyperOS 1–4 (Android 12–17)"
 ct_ui_print "============================================="
 
@@ -55,7 +55,7 @@ fi
 if [ "$_ct_is_hyperos" != "1" ] \
     && [ ! -r /system_ext/etc/hyper_font_fallback.xml ] \
     && [ ! -e /product/fonts/MiSansVF.ttf ]; then
-    abort "! Unsupported ROM detected. CoreType v1.2.3 is exclusively engineered for Xiaomi HyperOS (HyperOS 1–4 / Android 12–17)."
+    abort "! Unsupported ROM detected. CoreType v1.2.4 is exclusively engineered for Xiaomi HyperOS (HyperOS 1–4 / Android 12–17)."
 fi
 ct_ui_print "- Platform: ARM64 | HyperOS ${_ct_hos_name:-${_ct_miui_ver:-detected}} (Android ${_ct_android_rel})"
 
@@ -95,6 +95,18 @@ EMOJI_ENABLED=$(ct_conf_get "emoji_enabled" "1")
 [ "$EMOJI_ENABLED" = "0" ] || EMOJI_ENABLED="1"
 ct_conf_set "emoji_enabled" "$EMOJI_ENABLED"
 ct_conf_set "applied_emoji" "$EMOJI_ENABLED"
+
+PRESERVE_MISANS=$(ct_conf_get "preserve_misans" "0")
+[ "$PRESERVE_MISANS" = "1" ] || PRESERVE_MISANS="0"
+CT_PRESERVE_MISANS="$PRESERVE_MISANS"
+ct_conf_set "preserve_misans" "$PRESERVE_MISANS"
+ct_conf_set "applied_preserve_misans" "$PRESERVE_MISANS"
+
+TRUE_ITALIC=$(ct_conf_get "true_italic" "0")
+[ "$TRUE_ITALIC" = "1" ] || TRUE_ITALIC="0"
+CT_TRUE_ITALIC="$TRUE_ITALIC"
+ct_conf_set "true_italic" "$TRUE_ITALIC"
+ct_conf_set "applied_true_italic" "$TRUE_ITALIC"
 
 # Record current ROM fingerprint for automatic HyperOS/Android OTA re-sync
 BUILD_FP=$(ct_get_fingerprint)
@@ -158,9 +170,16 @@ if [ -f "$MODPATH/bin/coretype-watchd" ]; then
     set_perm "$MODPATH/bin/coretype-watchd" 0 0 0755
     ct_ui_print "- Native C++20 Event Daemon (coretype-watchd): INSTALLED"
 fi
+PRO_EDITION="0"
+if [ -f "$MODPATH/zygisk/arm64-v8a.so" ]; then
+    set_perm "$MODPATH/zygisk/arm64-v8a.so" 0 0 0644
+    PRO_EDITION="1"
+    ct_ui_print "- Edition: PRO | CoreText Retina Rasterizer (Zygisk ARM64): INSTALLED"
+fi
 
 ct_state_write_all \
     "status=pending_reboot" \
+    "pro_edition=$PRO_EDITION" \
     "profile=$CT_PROFILE" \
     "profile_label=$CT_PROFILE_LABEL" \
     "wdth_text=$CT_WDTH_TEXT" \
@@ -176,6 +195,9 @@ ct_state_write_all \
     "slot_disp=$CT_SLOT_DISP" \
     "slot_flex=${CT_SLOT_FLEX:-$CT_SLOT_TEXT}" \
     "slot_ital=$CT_SLOT_ITAL" \
+    "stock_ital_avail=${CT_STOCK_ITAL_AVAIL:-0}" \
+    "true_italic=$TRUE_ITALIC" \
+    "preserve_misans=$PRESERVE_MISANS" \
     "misans_slider=$CT_MISANS_SLIDER_ACTIVE" \
     "cjk_fallback=${CT_CJK_FALLBACK:-none}" \
     "emoji_available=$CT_EMOJI_AVAILABLE" \
@@ -184,7 +206,7 @@ ct_state_write_all \
     "optical_engine=coretext_parity_2d_fv_epoll" \
     "bootloop_guard=armed"
 
-ct_log "Installed CoreType v1.2.3 (profile=$CT_PROFILE curve=${CT_ROM_CURVE:-hyperos_mipro}/bias=$CT_WEIGHT_BIAS/$CT_CONTRAST_MODE xmls=$CT_PATCHED_COUNT misans=$CT_MISANS_SLIDER_ACTIVE gms_fonts=$GMS_FONTS_ENABLED emoji=$CT_EMOJI_ACTIVE/$CT_EMOJI_AVAILABLE)"
+ct_log "Installed CoreType v1.2.4 (profile=$CT_PROFILE curve=${CT_ROM_CURVE:-hyperos_mipro}/bias=$CT_WEIGHT_BIAS/$CT_CONTRAST_MODE xmls=$CT_PATCHED_COUNT misans=$CT_MISANS_SLIDER_ACTIVE gms_fonts=$GMS_FONTS_ENABLED emoji=$CT_EMOJI_ACTIVE/$CT_EMOJI_AVAILABLE)"
 
 ct_ui_print "- Self-Healing Bootloop Guard: ARMED"
 ct_ui_print "- OTA Auto-Resync: ENABLED"

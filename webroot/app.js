@@ -25,6 +25,11 @@
   let appliedEmoji = true;
   let wantedEmoji = true;
   let emojiAvailable = false;
+  let appliedPreserveMisans = false;
+  let wantedPreserveMisans = false;
+  let appliedTrueItalic = false;
+  let wantedTrueItalic = false;
+  let stockItalAvail = false;
   let installPendingReboot = false;
   let toastTimer = null;
   let confWriteChain = Promise.resolve();
@@ -435,6 +440,8 @@
       wantedProfile !== appliedProfile ||
       wantedBias !== appliedBias ||
       wantedContrast !== appliedContrast ||
+      wantedPreserveMisans !== appliedPreserveMisans ||
+      (!stockItalAvail && wantedTrueItalic !== appliedTrueItalic) ||
       (emojiAvailable && wantedEmoji !== appliedEmoji);
     document.getElementById("reboot-banner").classList.toggle("hidden", !dirty);
   }
@@ -593,6 +600,43 @@
       document.getElementById("emoji-title").textContent = "iOS 26.4 Color Emoji (Lite)";
       document.getElementById("emoji-desc").textContent =
         "Flash CoreType-Full.zip to enable Apple iOS 26.4 Emoji.";
+    }
+
+    appliedPreserveMisans = (cf.applied_preserve_misans || st.preserve_misans || "0") === "1";
+    wantedPreserveMisans = (cf.preserve_misans || st.preserve_misans || "0") === "1";
+    const preserveMisansToggle = document.getElementById("preserve-misans-toggle");
+    if (preserveMisansToggle) preserveMisansToggle.checked = wantedPreserveMisans;
+
+    stockItalAvail = st.stock_ital_avail === "1";
+    appliedTrueItalic = (cf.applied_true_italic || st.true_italic || "0") === "1";
+    wantedTrueItalic = (cf.true_italic || st.true_italic || "0") === "1";
+    const trueItalicToggle = document.getElementById("true-italic-toggle");
+    if (trueItalicToggle) {
+      if (stockItalAvail) {
+        trueItalicToggle.checked = true;
+        trueItalicToggle.disabled = true;
+        document.getElementById("true-italic-title").textContent = "True Apple Italic (Native Stock Slot)";
+        document.getElementById("true-italic-desc").textContent =
+          "ROM provides a stock italic slot — authentic SF Pro Italic is automatically active and 100% KSU-umount-safe.";
+      } else {
+        trueItalicToggle.disabled = false;
+        trueItalicToggle.checked = wantedTrueItalic;
+      }
+    }
+
+    const proAvailable = st.pro_edition === "1";
+    const proToggle = document.getElementById("pro-engine-toggle");
+    if (proToggle) {
+      const proEnabled = (cf.pro_engine_enabled || "1") !== "0";
+      proToggle.disabled = !proAvailable;
+      proToggle.checked = proAvailable && proEnabled;
+      if (!proAvailable) {
+        document.getElementById("pro-engine-tag").textContent = "Pro Only";
+        document.getElementById("pro-engine-desc").textContent =
+          "Flash CoreType-Pro.zip (Zygisk ARM64) to enable CoreText Retina stem darkening.";
+      } else {
+        document.getElementById("pro-engine-tag").textContent = "Active";
+      }
     }
 
     const { gl, ge } = renderLiveTelemetry(tm, st);
@@ -868,6 +912,127 @@
         diagBtn.disabled = false;
       }
     });
+
+    // Copy Quick Diagnostic Summary to Clipboard (for Telegram @VaraProjects troubleshooting)
+    const copyDiagBtn = document.getElementById("copy-diag-btn");
+    if (copyDiagBtn) {
+      copyDiagBtn.addEventListener("click", async () => {
+        const summary = [
+          `CoreType: ${document.getElementById("status-badge").textContent}`,
+          `Profile: ${document.getElementById("kv-profile").textContent}`,
+          `Curve: ${document.getElementById("kv-curve").textContent}`,
+          `XML: ${document.getElementById("kv-xml").textContent}`,
+          `MiSans: ${document.getElementById("kv-misans").textContent}`,
+          `Emoji: ${document.getElementById("kv-emoji").textContent}`,
+          `Daemon: ${document.getElementById("daemon-pill").textContent} (${document.getElementById("tm-rss").textContent}, ${document.getElementById("tm-mounts-sub").textContent})`,
+        ].join(" | ");
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(summary);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = summary;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          showToast("Diagnostic summary copied");
+        } catch (_) {
+          showToast("Clipboard unavailable", true);
+        }
+      });
+    }
+
+    // One-Tap Refresh App Caches (Gboard cache-only + Gboard/Play Store restart + GMS sync)
+    const refreshCacheBtn = document.getElementById("refresh-cache-btn");
+    if (refreshCacheBtn) {
+      refreshCacheBtn.addEventListener("click", async () => {
+        refreshCacheBtn.disabled = true;
+        refreshCacheBtn.textContent = "Refreshing…";
+        try {
+          const res = await execShell(`sh ${ACTION_SCRIPT} --refresh-cache 2>&1`);
+          if (res.code === -1) {
+            showToast("Preview · Gboard cache & GMS refreshed");
+          } else if (res.code !== 0) {
+            showToast("Cache refresh failed", true);
+          } else {
+            await refreshTelemetryOnly();
+            showToast("Gboard cache & Play Store refreshed");
+          }
+        } finally {
+          refreshCacheBtn.textContent = "Refresh";
+          refreshCacheBtn.disabled = false;
+        }
+      });
+    }
+
+    // Preserve Stock MiSans Toggle (Reboot Required)
+    const preserveMisansToggle = document.getElementById("preserve-misans-toggle");
+    if (preserveMisansToggle) {
+      preserveMisansToggle.addEventListener("change", async () => {
+        const next = preserveMisansToggle.checked;
+        preserveMisansToggle.disabled = true;
+        try {
+          const wres = await writeConfKey("preserve_misans", next ? "1" : "0");
+          if (wres.code > 0) {
+            preserveMisansToggle.checked = !next;
+            showToast("Failed to save MiSans mode", true);
+            return;
+          }
+          wantedPreserveMisans = next;
+          updateRebootBanner();
+          showToast(next ? "Preserve Stock MiSans ON · Reboot to apply" : "Sync MiSans to SF Pro · Reboot to apply");
+        } finally {
+          preserveMisansToggle.disabled = false;
+        }
+      });
+    }
+
+    // True Apple Italic Opt-In Toggle for HyperOS 3+ (Reboot Required)
+    const trueItalicToggle = document.getElementById("true-italic-toggle");
+    if (trueItalicToggle) {
+      trueItalicToggle.addEventListener("change", async () => {
+        if (stockItalAvail) return;
+        const next = trueItalicToggle.checked;
+        trueItalicToggle.disabled = true;
+        try {
+          const wres = await writeConfKey("true_italic", next ? "1" : "0");
+          if (wres.code > 0) {
+            trueItalicToggle.checked = !next;
+            showToast("Failed to save True Italic setting", true);
+            return;
+          }
+          wantedTrueItalic = next;
+          updateRebootBanner();
+          showToast(next ? "True Apple Italic ON · Reboot to apply" : "True Apple Italic OFF · Reboot to apply");
+        } finally {
+          trueItalicToggle.disabled = stockItalAvail;
+        }
+      });
+    }
+
+    // CoreType Pro Zygisk CoreText Retina Rasterizer Toggle (applies to newly launched apps)
+    const proToggle = document.getElementById("pro-engine-toggle");
+    if (proToggle) {
+      proToggle.addEventListener("change", async () => {
+        const next = proToggle.checked;
+        proToggle.disabled = true;
+        try {
+          const wres = await writeConfKey("pro_engine_enabled", next ? "1" : "0");
+          if (wres.code > 0) {
+            proToggle.checked = !next;
+            showToast("Failed to save Pro engine setting", true);
+            return;
+          }
+          showToast(next ? "CoreText Retina ON · Restart apps to apply" : "CoreText Retina OFF · Restart apps to apply");
+        } finally {
+          proToggle.disabled = false;
+        }
+      });
+    }
 
     // Tinted Solid Surfaces Accessibility Toggle
     const glassToggle = document.getElementById("reduced-glass-toggle");

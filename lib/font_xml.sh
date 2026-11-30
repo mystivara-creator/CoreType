@@ -57,7 +57,16 @@ ct_resolve_stock_slots() {
         CT_SLOT_ITAL="$CT_SLOT_TEXT"
     fi
 
-    if [ -e "$_sdir/Roboto-BoldItalic.ttf" ] && [ "$CT_SLOT_ITAL" != "Roboto-BoldItalic.ttf" ]; then
+    if [ "$CT_SLOT_ITAL" != "$CT_SLOT_TEXT" ]; then
+        CT_STOCK_ITAL_AVAIL="1"
+    else
+        CT_STOCK_ITAL_AVAIL="0"
+    fi
+
+    if [ "$CT_STOCK_ITAL_AVAIL" = "0" ] && [ "${CT_TRUE_ITALIC:-0}" = "1" ]; then
+        CT_SLOT_ITAL="CoreType-SFPro-Text-Italic.ttf"
+        CT_SLOT_DITAL="CoreType-SFPro-Display-Italic.ttf"
+    elif [ -e "$_sdir/Roboto-BoldItalic.ttf" ] && [ "$CT_SLOT_ITAL" != "Roboto-BoldItalic.ttf" ]; then
         CT_SLOT_DITAL="Roboto-BoldItalic.ttf"
     else
         CT_SLOT_DITAL="$CT_SLOT_ITAL"
@@ -75,6 +84,9 @@ ct_save_slots() {
         printf 'CT_SLOT_FLEX=%s\n' "${CT_SLOT_FLEX:-$CT_SLOT_TEXT}"
         printf 'CT_CJK_FALLBACK=%s\n' "${CT_CJK_FALLBACK:-}"
         printf 'CT_MISANS_SLIDER_ACTIVE=%s\n' "${CT_MISANS_SLIDER_ACTIVE:-0}"
+        printf 'CT_STOCK_ITAL_AVAIL=%s\n' "${CT_STOCK_ITAL_AVAIL:-0}"
+        printf 'CT_TRUE_ITALIC=%s\n' "${CT_TRUE_ITALIC:-0}"
+        printf 'CT_PRESERVE_MISANS=%s\n' "${CT_PRESERVE_MISANS:-0}"
     } > "$_sf.tmp.$$" && mv "$_sf.tmp.$$" "$_sf"
 }
 
@@ -88,10 +100,16 @@ ct_load_slots() {
         CT_SLOT_FLEX=$(awk -F= '$1=="CT_SLOT_FLEX"{print $2;exit}' "$_sf")
         CT_CJK_FALLBACK=$(awk -F= '$1=="CT_CJK_FALLBACK"{print $2;exit}' "$_sf")
         CT_MISANS_SLIDER_ACTIVE=$(awk -F= '$1=="CT_MISANS_SLIDER_ACTIVE"{print $2;exit}' "$_sf")
+        CT_STOCK_ITAL_AVAIL=$(awk -F= '$1=="CT_STOCK_ITAL_AVAIL"{print $2;exit}' "$_sf")
+        CT_TRUE_ITALIC=$(awk -F= '$1=="CT_TRUE_ITALIC"{print $2;exit}' "$_sf")
+        CT_PRESERVE_MISANS=$(awk -F= '$1=="CT_PRESERVE_MISANS"{print $2;exit}' "$_sf")
     fi
     [ -n "${CT_SLOT_TEXT:-}" ] || ct_resolve_stock_slots "/system/fonts"
     [ -n "${CT_SLOT_FLEX:-}" ] || CT_SLOT_FLEX="$CT_SLOT_TEXT"
     [ -n "${CT_MISANS_SLIDER_ACTIVE:-}" ] || CT_MISANS_SLIDER_ACTIVE="0"
+    [ -n "${CT_STOCK_ITAL_AVAIL:-}" ] || CT_STOCK_ITAL_AVAIL="0"
+    [ -n "${CT_TRUE_ITALIC:-}" ] || CT_TRUE_ITALIC="0"
+    [ -n "${CT_PRESERVE_MISANS:-}" ] || CT_PRESERVE_MISANS="0"
 }
 
 # Usage: ct_emit_font_entry <weight> <normal|italic> <text|display> <wdth> [wght_axis]
@@ -465,7 +483,8 @@ ct_patch_font_xml() {
         -v disp_f="$_disp_file" \
         -v flex_f="$_flex_file" \
         -v cjk_f="$_cjk_file" \
-        -v cjk_on="$_cjk_redirect" '
+        -v cjk_on="$_cjk_redirect" \
+        -v preserve_misans="${CT_PRESERVE_MISANS:-0}" '
         function dump_file(path,    line) {
             while ((getline line < path) > 0) print line
             close(path)
@@ -483,9 +502,14 @@ ct_patch_font_xml() {
         }
         function classify_family(line) {
             if (line ~ /name="(roboto-flex|google-sans-flex)"/) return "flex"
-            if (line ~ /name="(sans-serif|mipro|misans|misans-vf|misans-latin|misans-global|mi-sans|miui|google-sans|google-sans-text|google-sans-medium|inter)"/) return "sans"
+            if (preserve_misans == "1") {
+                if (line ~ /name="(sans-serif|google-sans|google-sans-text|google-sans-medium|inter)"/) return "sans"
+                if (line ~ /name="(sans-serif-display|google-sans-display)"/) return "disp"
+            } else {
+                if (line ~ /name="(sans-serif|mipro|misans|misans-vf|misans-latin|misans-global|mi-sans|miui|google-sans|google-sans-text|google-sans-medium|inter)"/) return "sans"
+                if (line ~ /name="(sans-serif-display|google-sans-display|mipro-display)"/) return "disp"
+            }
             if (line ~ /name="sans-serif-condensed"/) return "cond"
-            if (line ~ /name="(sans-serif-display|google-sans-display|mipro-display)"/) return "disp"
             if (cjk_on == "1" && line ~ /lang="zh-Hans"/) return "zh_hans"
             if (line ~ /<family[ \t]*>/) return "unnamed"
             return "other"
@@ -501,7 +525,7 @@ ct_patch_font_xml() {
                 emit_wrapped(fam_open, disp_f, 0)
             } else if (fam_type == "zh_hans" && (fam_buf ~ /MiSansVF\.ttf/ || fam_buf ~ /MiLanProVF\.ttf/ || fam_buf ~ /MiSansGlobalVF\.ttf/)) {
                 emit_wrapped(fam_open, cjk_f, 0)
-            } else if (fam_type == "unnamed" && (fam_buf ~ /MiSansLatinVF\.ttf/ || fam_buf ~ /MiSansVF_Overlay\.ttf/ || fam_buf ~ /MiSansGlobalVF\.ttf/ || fam_buf ~ /Roboto-Regular\.ttf/)) {
+            } else if (fam_type == "unnamed" && (fam_buf ~ /Roboto-Regular\.ttf/ || (preserve_misans != "1" && (fam_buf ~ /MiSansLatinVF\.ttf/ || fam_buf ~ /MiSansVF_Overlay\.ttf/ || fam_buf ~ /MiSansGlobalVF\.ttf/)))) {
                 emit_wrapped("    <family>", sans_f, 1)
             } else {
                 printf "%s", fam_buf
