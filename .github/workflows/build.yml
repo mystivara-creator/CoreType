@@ -89,26 +89,33 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, subprocess
-          for f in [
+          text_fonts = [
               "fonts/CoreType-SFPro-Text.ttf",
               "fonts/CoreType-SFPro-Text-Italic.ttf",
-              "fonts/CoreType-SFPro-Display.ttf",
-              "fonts/CoreType-SFPro-Display-Italic.ttf",
               "fonts/CoreType-SFPro-Flex.ttf",
               "fonts/CoreType-SFPro-MiSans.ttf",
               "fonts/CoreType-SFPro-GMS-Medium.ttf",
+          ]
+          display_fonts = [
+              "fonts/CoreType-SFPro-Display.ttf",
+              "fonts/CoreType-SFPro-Display-Italic.ttf",
               "fonts/CoreType-SFPro-GMS-Bold.ttf",
-          ]:
+          ]
+          for f in text_fonts:
               out = json.loads(subprocess.check_output(["hb-shape", "--output-format=json", f, "Display & Typography"], text=True))
               assert sum(g["ax"] for g in out) > 0, f"Zero advance in {f}"
-              assert any(g["dx"] < 0 for g in out), f"GPOS tracking missing in {f}"
+              assert any(g["dx"] < 0 for g in out), f"Negative Text GPOS tracking missing in {f}"
+          for f in display_fonts:
+              out = json.loads(subprocess.check_output(["hb-shape", "--output-format=json", f, "Display & Typography"], text=True))
+              assert sum(g["ax"] for g in out) > 0, f"Zero advance in {f}"
+              assert any(g["dx"] > 0 for g in out), f"Positive Display GPOS tracking missing in {f}"
           c_clock = json.loads(subprocess.check_output(["hb-shape", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "09:41"], text=True))[2]["g"]
           c_text  = json.loads(subprocess.check_output(["hb-shape", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "a:b"], text=True))[1]["g"]
           assert c_clock != c_text, "Apple calt centered clock colon did not activate!"
           d_disp = json.loads(subprocess.check_output(["hb-shape", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "100"], text=True))
-          assert all(g["dx"] == 0 for g in d_disp), f"Unexpected negative tracking on Display digits: {d_disp}"
+          assert all(g["dx"] == 0 for g in d_disp), f"Unexpected tracking on Display digits: {d_disp}"
           d_flex_disp = json.loads(subprocess.check_output(["hb-shape", "--variations=opsz=28,wght=400", "--output-format=json", "fonts/CoreType-SFPro-Flex.ttf", "100"], text=True))
-          assert all(g["dx"] == 0 for g in d_flex_disp), f"Unexpected negative tracking on Flex Display (opsz=28) digits: {d_flex_disp}"
+          assert all(g["dx"] == 0 for g in d_flex_disp), f"Unexpected tracking on Flex Display (opsz=28) digits: {d_flex_disp}"
           flex_17 = json.loads(subprocess.check_output(["hb-shape", "--variations=opsz=17,wght=400", "--output-format=json", "fonts/CoreType-SFPro-Flex.ttf", "Typography"], text=True))
           flex_21 = json.loads(subprocess.check_output(["hb-shape", "--variations=opsz=21,wght=400", "--output-format=json", "fonts/CoreType-SFPro-Flex.ttf", "Typography"], text=True))
           flex_28 = json.loads(subprocess.check_output(["hb-shape", "--variations=opsz=28,wght=400", "--output-format=json", "fonts/CoreType-SFPro-Flex.ttf", "Typography"], text=True))
@@ -118,14 +125,14 @@ jobs:
           assert w17 != w21 and w21 != w28 and w17 != w28, f"Flex continuous opsz axis had no visual advance delta ({w17} / {w21} / {w28})!"
           dx_text = min(g["dx"] for g in flex_17)
           dx_semi = min(g["dx"] for g in flex_21)
-          dx_disp = min(g["dx"] for g in flex_28)
-          assert dx_text < dx_semi < dx_disp < 0, f"Flex 2D opsz FeatureVariations did not graduate -46->-34->-24 (dx={dx_text}/{dx_semi}/{dx_disp})!"
+          dx_disp = max(g["dx"] for g in flex_28)
+          assert dx_text < dx_semi < 0 < dx_disp, f"Flex 2D opsz FeatureVariations did not graduate -28->-22->+16 (dx={dx_text}/{dx_semi}/{dx_disp})!"
           txt_reg = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=400", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Typography"], text=True)))
           txt_med = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=500", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Typography"], text=True)))
           txt_bld = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=650", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Typography"], text=True)))
           txt_hvy = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=850", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Typography"], text=True)))
           assert txt_reg < txt_med < txt_bld < txt_hvy < 0, f"Text wght FeatureVariations did not relax cleanly ({txt_reg} -> {txt_med} -> {txt_bld} -> {txt_hvy})!"
-          # Verify HyperOS 3 MiSans avar parity: MiSans wght=330 == Text wght=400; MiSans wght=380 relaxes to Medium
+          # Verify HyperOS 3/4 MiSans avar parity: MiSans wght=330 == Text wght=400; MiSans wght=380 relaxes to Medium
           ms_330 = json.loads(subprocess.check_output(["hb-shape", "--variations=wght=330", "--output-format=json", "fonts/CoreType-SFPro-MiSans.ttf", "Typography"], text=True))
           tx_400 = json.loads(subprocess.check_output(["hb-shape", "--variations=wght=400", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Typography"], text=True))
           assert [g["ax"] for g in ms_330] == [g["ax"] for g in tx_400] and [g["dx"] for g in ms_330] == [g["dx"] for g in tx_400], f"MiSans wght=330 did not match Text wght=400 1:1!"
@@ -133,11 +140,18 @@ jobs:
           assert min(g["dx"] for g in ms_330) < ms_380_dx < 0, f"MiSans wght=380 did not trigger Medium tracking relaxation ({min(g['dx'] for g in ms_330)} -> {ms_380_dx})!"
           u_rn = json.loads(subprocess.check_output(["hb-shape", "--variations=wght=400", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Instagram"], text=True))
           assert u_rn[5]["dx"] == u_rn[6]["dx"] < 0, f"Expected uniform Apple tracking on 'ra' in Instagram: {u_rn[5]} vs {u_rn[6]}"
-          dsp_thn = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=200", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
-          dsp_reg = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=500", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
-          dsp_bld = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=650", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
-          dsp_hvy = min(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=850", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
-          assert dsp_reg < dsp_bld < dsp_hvy < 0 and dsp_reg < dsp_thn < 0, f"Display wght FeatureVariations did not adapt ({dsp_thn} / {dsp_reg} / {dsp_bld} / {dsp_hvy})!"
+          dsp_thn = max(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=200", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
+          dsp_reg = max(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=500", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
+          dsp_bld = max(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=650", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
+          dsp_hvy = max(g["dx"] for g in json.loads(subprocess.check_output(["hb-shape", "--variations=wght=850", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
+          assert 0 < dsp_reg < dsp_bld < dsp_hvy < dsp_thn, f"Display wght FeatureVariations did not adapt ({dsp_thn} / {dsp_reg} / {dsp_bld} / {dsp_hvy})!"
+          # Verify ppem-adaptive GPOS XAdvDevice activates at Minikin ppem boundaries
+          t_body = sum(g["ax"] for g in json.loads(subprocess.check_output(["hb-shape", "--font-ppem=42", "--variations=wght=400", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Typography"], text=True)))
+          t_hero = sum(g["ax"] for g in json.loads(subprocess.check_output(["hb-shape", "--font-ppem=80", "--variations=wght=400", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Typography"], text=True)))
+          assert t_hero < t_body, f"Text XAdvDevice did not tighten large ppem ({t_body} -> {t_hero})"
+          d_sm = sum(g["ax"] for g in json.loads(subprocess.check_output(["hb-shape", "--font-ppem=42", "--variations=wght=700", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
+          d_lg = sum(g["ax"] for g in json.loads(subprocess.check_output(["hb-shape", "--font-ppem=80", "--variations=wght=700", "--output-format=json", "fonts/CoreType-SFPro-Display.ttf", "Typography"], text=True)))
+          assert d_sm > d_lg, f"Display XAdvDevice did not open small bold ppem ({d_sm} -> {d_lg})"
           s_jdm = json.loads(subprocess.check_output(["hb-shape", "--output-format=json", "fonts/CoreType-SFPro-Text.ttf", "Yanz 25 \u02b2\u1d48\u1d50"], text=True))
           assert all(g["g"] != ".notdef" for g in s_jdm), f"Missing superscript glyph in Phonetic Extensions: {s_jdm}"
           for f_logo in [
@@ -150,7 +164,7 @@ jobs:
           ]:
               s_apple = json.loads(subprocess.check_output(["hb-shape", "--output-format=json", f_logo, "\uf8ff"], text=True))
               assert len(s_apple) == 1 and s_apple[0]["g"] != ".notdef" and s_apple[0]["ax"] > 0 and s_apple[0]["dx"] == 0, f"Missing/corrupt Apple logo U+F8FF in {f_logo}: {s_apple}"
-          print(f"[PASS] HarfBuzz 2D GPOS FeatureVariations & MiSans avar parity verified: Flex opsz(17:{dx_text} -> 21:{dx_semi} -> 28:{dx_disp}), Text wght({txt_reg}->{txt_bld}->{txt_hvy}), MiSans(330==Text400, 380:{ms_380_dx}), Display wght(Thin:{dsp_thn}, Reg:{dsp_reg}, Heavy:{dsp_hvy}), Apple logo U+F8FF, pure digits & calt colon ({c_text}->{c_clock})")
+          print(f"[PASS] HarfBuzz 2D GPOS FeatureVariations, ppem XAdvDevice & MiSans avar parity verified: Flex opsz(17:{dx_text} -> 21:{dx_semi} -> 28:+{dx_disp}), Text wght({txt_reg}->{txt_bld}->{txt_hvy}), MiSans(330==Text400, 380:{ms_380_dx}), Display wght(Reg:+{dsp_reg}, Bold:+{dsp_bld}, Heavy:+{dsp_hvy}, Thin:+{dsp_thn}), Apple logo U+F8FF, pure digits & calt colon ({c_text}->{c_clock})")
           PY
 
       - name: Package CoreType Lite (SF Pro Only)
