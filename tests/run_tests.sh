@@ -436,7 +436,7 @@ if [ -n "$_cxx" ]; then
             && grep -q '^watch_health=healthy$' "$WD_RUN/telemetry.prop" \
             && grep -q '^watch_recoveries=0$' "$WD_RUN/telemetry.prop" \
             && grep -q '^sync_count=1$' "$WD_RUN/telemetry.prop" \
-            && grep -q '^active_text_tracking_upm=-48$' "$WD_RUN/telemetry.prop" \
+            && grep -q '^active_text_tracking_upm=-28$' "$WD_RUN/telemetry.prop" \
             && grep -q '^active_display_tracking_upm=-26$' "$WD_RUN/telemetry.prop"; then
             pass "coretype-watchd booted in epoll mode & emitted valid telemetry.prop (watch_health=healthy)"
         else
@@ -728,7 +728,7 @@ if command -v node >/dev/null 2>&1; then
 fi
 
 if command -v python3 >/dev/null 2>&1; then
-    if python3 -m py_compile "$REPO_ROOT/scripts/build_fonts.py" "$REPO_ROOT/scripts/fetch_emoji.py"; then
+    if python3 -m py_compile "$REPO_ROOT/scripts/build_fonts.py" "$REPO_ROOT/scripts/fetch_emoji.py" "$REPO_ROOT/tests/measure_tracking_parity.py"; then
         pass "Python scripts syntax check passed (py_compile)"
     else
         fail "Python scripts py_compile failed"
@@ -738,6 +738,12 @@ if command -v python3 >/dev/null 2>&1; then
         pass "Font vertical metrics parity & continuous opsz audit passed (build_fonts.py --self-test)"
     else
         fail "build_fonts.py --self-test failed"
+    fi
+
+    if python3 "$REPO_ROOT/tests/measure_tracking_parity.py" --spec-check >/dev/null; then
+        pass "Apple CoreText tracking parity spec check passed (measure_tracking_parity.py)"
+    else
+        fail "measure_tracking_parity.py --spec-check failed"
     fi
 fi
 

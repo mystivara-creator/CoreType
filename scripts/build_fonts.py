@@ -48,19 +48,20 @@ ANDROID_BBOX_YMAX = 2160
 ANDROID_BBOX_YMIN = -555
 
 # 2D (opsz × wght) Apple HIG CoreText tracking rules evaluated top-to-bottom (first match wins):
-# - Text (opsz=17): snug -44 UPM for Regular body (wght < 480), smoothly breathing open across
-#   Medium/Bold-Text boost (-34 UPM at wght >= 480), Bold (-24 UPM at wght >= 620), and Heavy/Black
-#   (-16 UPM at wght >= 760) — prevents `rn` -> `m` collisions even when Android Accessibility
-#   "Bold text" (+300) or HyperOS MiSans Weight Slider is active.
+# - Text (opsz=17): universal -28 UPM for Regular body (wght < 480) calibrated via HarfBuzz
+#   CoreText-parity measurement across 12–17sp Android/HyperOS UI sizes (minimax error across
+#   12–17pt, centered at 14–15sp), smoothly breathing open across Medium (-22 UPM at wght >= 480),
+#   Bold (-16 UPM at wght >= 600), and Heavy/Black (-10 UPM at wght >= 760) — prevents `rn` -> `m`
+#   collisions even when Android Accessibility "Bold text" (+300) or HyperOS MiSans Weight Slider is active.
 # - Display (opsz=28): airy -14 UPM for Thin/UltraLight clocks (wght <= 280), iconic -26 UPM
 #   for Light..Medium titles, crisp -20 UPM for Semibold/Bold (wght >= 580), and sculptural
 #   -14 UPM for Heavy/Black (wght >= 750).
-# - Flex (continuous opsz 17..28): Apple's exact 20pt Text->Semi-Display (-34 UPM) and 24pt
+# - Flex (continuous opsz 17..28): Apple's 20pt Text->Semi-Display (-22 UPM) and 24pt
 #   Large Display (-24 UPM) optical thresholds combined with weight-adaptive breathing.
 TEXT_WEIGHT_VARIATIONS = [
-    {"conditions": [("wght", 760.0, None)], "track_units": -16, "space_track": -8, "label": "Text-Heavy"},
-    {"conditions": [("wght", 600.0, None)], "track_units": -26, "space_track": -11, "label": "Text-Bold"},
-    {"conditions": [("wght", 480.0, None)], "track_units": -36, "space_track": -14, "label": "Text-Medium"},
+    {"conditions": [("wght", 760.0, None)], "track_units": -10, "space_track": -5, "label": "Text-Heavy"},
+    {"conditions": [("wght", 600.0, None)], "track_units": -16, "space_track": -7, "label": "Text-Bold"},
+    {"conditions": [("wght", 480.0, None)], "track_units": -22, "space_track": -9, "label": "Text-Medium"},
 ]
 
 DISPLAY_WEIGHT_VARIATIONS = [
@@ -74,12 +75,12 @@ FLEX_2D_VARIATIONS = [
     {"conditions": [("opsz", 24.0, None), ("wght", None, 280.0)], "track_units": -14, "space_track": -6, "label": "Display-Thin"},
     {"conditions": [("opsz", 24.0, None), ("wght", 580.0, None)], "track_units": -20, "space_track": -9, "label": "Display-Bold"},
     {"conditions": [("opsz", 24.0, None)], "track_units": -24, "space_track": -10, "label": "Display"},
-    {"conditions": [("opsz", 20.0, None), ("wght", 750.0, None)], "track_units": -16, "space_track": -8, "label": "SemiDisplay-Heavy"},
-    {"conditions": [("opsz", 20.0, None), ("wght", 600.0, None)], "track_units": -26, "space_track": -11, "label": "SemiDisplay-Bold"},
-    {"conditions": [("opsz", 20.0, None)], "track_units": -36, "space_track": -14, "label": "SemiDisplay"},
-    {"conditions": [("wght", 760.0, None)], "track_units": -16, "space_track": -8, "label": "Text-Heavy"},
-    {"conditions": [("wght", 600.0, None)], "track_units": -26, "space_track": -11, "label": "Text-Bold"},
-    {"conditions": [("wght", 480.0, None)], "track_units": -36, "space_track": -14, "label": "Text-Medium"},
+    {"conditions": [("opsz", 20.0, None), ("wght", 750.0, None)], "track_units": -10, "space_track": -5, "label": "SemiDisplay-Heavy"},
+    {"conditions": [("opsz", 20.0, None), ("wght", 600.0, None)], "track_units": -16, "space_track": -7, "label": "SemiDisplay-Bold"},
+    {"conditions": [("opsz", 20.0, None)], "track_units": -22, "space_track": -9, "label": "SemiDisplay"},
+    {"conditions": [("wght", 760.0, None)], "track_units": -10, "space_track": -5, "label": "Text-Heavy"},
+    {"conditions": [("wght", 600.0, None)], "track_units": -16, "space_track": -7, "label": "Text-Bold"},
+    {"conditions": [("wght", 480.0, None)], "track_units": -22, "space_track": -9, "label": "Text-Medium"},
 ]
 
 OPTICAL_SPECS = [
@@ -89,8 +90,8 @@ OPTICAL_SPECS = [
         "is_italic": False,
         "opsz": 17.0,
         "default_wdth": 100.0,
-        "track_units": -48,
-        "space_track": -18,
+        "track_units": -28,
+        "space_track": -11,
         "feature_variations": TEXT_WEIGHT_VARIATIONS,
         "family": "CoreType SF Pro Text",
         "subfamily": "Regular",
@@ -102,8 +103,8 @@ OPTICAL_SPECS = [
         "is_italic": True,
         "opsz": 17.0,
         "default_wdth": None,
-        "track_units": -48,
-        "space_track": -18,
+        "track_units": -28,
+        "space_track": -11,
         "feature_variations": TEXT_WEIGHT_VARIATIONS,
         "family": "CoreType SF Pro Text",
         "subfamily": "Italic",
@@ -141,8 +142,8 @@ OPTICAL_SPECS = [
         "is_italic": False,
         "opsz": (17.0, 17.0, 28.0),
         "default_wdth": 100.0,
-        "track_units": -48,
-        "space_track": -18,
+        "track_units": -28,
+        "space_track": -11,
         "feature_variations": FLEX_2D_VARIATIONS,
         "family": "CoreType SF Pro Flex",
         "subfamily": "Regular",
@@ -953,7 +954,7 @@ def audit_built_fonts(out_dir: Path) -> None:
     print(
         f"[CoreType] Vertical metrics, continuous opsz, MiSans avar & 2D GPOS FeatureVariations audit PASSED "
         f"(ascent={ANDROID_ASCENT}, descent={ANDROID_DESCENT}, ratio={(ANDROID_ASCENT - ANDROID_DESCENT)/2048.0:.4f}, "
-        f"Text wght[-44/-34/-24/-16], Display wght[-14/-26/-20/-16], Flex 2D[10 rules], MiSans avar[335->400], GMS-Bold opsz=24)"
+        f"Text wght[-28/-22/-16/-10], Display wght[-14/-26/-20/-14], Flex 2D[10 rules], MiSans avar[330->400], GMS-Bold opsz=24)"
     )
 
 
@@ -973,7 +974,7 @@ def self_test_specs() -> int:
 
     flex_specs = [s for s in OPTICAL_SPECS if s["out"] == "CoreType-SFPro-Flex.ttf"]
     assert len(flex_specs) == 1 and flex_specs[0]["opsz"] == (17.0, 17.0, 28.0), "Flex opsz must preserve Apple 17..28 domain"
-    assert flex_specs[0]["track_units"] == -48 and len(flex_specs[0]["feature_variations"]) == 10, (
+    assert flex_specs[0]["track_units"] == -28 and len(flex_specs[0]["feature_variations"]) == 10, (
         "Flex 2D FeatureVariations must define 10 ordered opsz x wght rules"
     )
     gms_bold = [s for s in GMS_STATIC_SPECS if s["out"] == "CoreType-SFPro-GMS-Bold.ttf"]
