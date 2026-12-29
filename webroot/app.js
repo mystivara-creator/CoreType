@@ -411,7 +411,7 @@
     document.getElementById("tm-syncs").textContent = `${sc} ${sc === 1 ? "sync" : "syncs"}`;
 
     const tTrak = tm.active_text_tracking_upm || "-28";
-    const dTrak = tm.active_display_tracking_upm || "-26";
+    const dTrak = tm.active_display_tracking_upm || "+16";
     document.getElementById("tm-trak").textContent = `${tTrak} / ${dTrak} UPM`;
 
     return { gl, ge };
@@ -534,7 +534,7 @@
           sync_count: "3",
           last_sync_latency_us: "840",
           active_text_tracking_upm: "-28",
-          active_display_tracking_upm: "-26",
+          active_display_tracking_upm: "+16",
         },
         {}
       );

@@ -163,7 +163,7 @@ ct_write_fallback_telemetry() {
         printf 'sync_count=%s\n' "$_sc"
         printf 'last_sync_latency_us=0\n'
         printf 'active_text_tracking_upm=-28\n'
-        printf 'active_display_tracking_upm=-26\n'
+        printf 'active_display_tracking_upm=16\n'
     } > "$_ttmp" 2>/dev/null && mv "$_ttmp" "$_tfile" 2>/dev/null; then
         chmod 0644 "$_tfile" 2>/dev/null || true
     else

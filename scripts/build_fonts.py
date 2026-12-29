@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CoreType Font Engineering Pipeline (v1.2.4 — 100% iPhone Native Proportions & 2D opsz × wght CoreText Parity)
+CoreType Font Engineering Pipeline (v1.2.5 — 100% iPhone Native Proportions & Size-Adaptive CoreText Parity)
 
 Transforms official Apple SF-Pro.ttf & SF-Pro-Italic.ttf into SIX optical-calibrated
 Variable Fonts (including avar-calibrated HyperOS MiSans parity) + TWO GMS static instances:
@@ -64,17 +64,34 @@ TEXT_WEIGHT_VARIATIONS = [
     {"conditions": [("wght", 480.0, None)], "track_units": -22, "space_track": -9, "label": "Text-Medium"},
 ]
 
+# Size-adaptive OpenType GPOS HintingDevice (`XAdvDevice`) bands driven by Android Minikin's
+# `hb_font_set_ppem(size, size)` across Xiaomi's universal 400–480 dpi (2.5x–3.0x) density range:
+# - Text (opsz=17): untouched for body/UI (ppem <= 53, 11–18sp); gently tightens large Regular
+#   headlines (20sp+) where fixed opsz=17 outlines are wider than Apple's opsz=20..28 Display.
+# - Display (opsz=28): gently opens small bold UI text (12–18sp, ppem 24..54) when Android routes
+#   wght >= 600 to Display; untouched for true Display headlines (20sp+, ppem >= 55).
+TEXT_PPEM_DEVICE_BANDS = [
+    (54, 63, -1),
+    (64, 83, -2),
+    (84, 110, -3),
+    (111, 255, -4),
+]
+
+DISPLAY_PPEM_DEVICE_BANDS = [
+    (24, 54, 1),
+]
+
 DISPLAY_WEIGHT_VARIATIONS = [
-    {"conditions": [("wght", None, 280.0)], "track_units": -14, "space_track": -6, "label": "Display-Thin"},
-    {"conditions": [("wght", 750.0, None)], "track_units": -14, "space_track": -7, "label": "Display-Heavy"},
-    {"conditions": [("wght", 580.0, None)], "track_units": -20, "space_track": -9, "label": "Display-Bold"},
+    {"conditions": [("wght", None, 280.0)], "track_units": 22, "space_track": 9, "label": "Display-Thin"},
+    {"conditions": [("wght", 750.0, None)], "track_units": 20, "space_track": 8, "label": "Display-Heavy"},
+    {"conditions": [("wght", 580.0, None)], "track_units": 18, "space_track": 7, "label": "Display-Bold"},
 ]
 
 FLEX_2D_VARIATIONS = [
-    {"conditions": [("opsz", 24.0, None), ("wght", 750.0, None)], "track_units": -14, "space_track": -7, "label": "Display-Heavy"},
-    {"conditions": [("opsz", 24.0, None), ("wght", None, 280.0)], "track_units": -14, "space_track": -6, "label": "Display-Thin"},
-    {"conditions": [("opsz", 24.0, None), ("wght", 580.0, None)], "track_units": -20, "space_track": -9, "label": "Display-Bold"},
-    {"conditions": [("opsz", 24.0, None)], "track_units": -24, "space_track": -10, "label": "Display"},
+    {"conditions": [("opsz", 24.0, None), ("wght", 750.0, None)], "track_units": 20, "space_track": 8, "label": "Display-Heavy"},
+    {"conditions": [("opsz", 24.0, None), ("wght", None, 280.0)], "track_units": 22, "space_track": 9, "label": "Display-Thin"},
+    {"conditions": [("opsz", 24.0, None), ("wght", 580.0, None)], "track_units": 18, "space_track": 7, "label": "Display-Bold"},
+    {"conditions": [("opsz", 24.0, None)], "track_units": 16, "space_track": 6, "label": "Display"},
     {"conditions": [("opsz", 20.0, None), ("wght", 750.0, None)], "track_units": -10, "space_track": -5, "label": "SemiDisplay-Heavy"},
     {"conditions": [("opsz", 20.0, None), ("wght", 600.0, None)], "track_units": -16, "space_track": -7, "label": "SemiDisplay-Bold"},
     {"conditions": [("opsz", 20.0, None)], "track_units": -22, "space_track": -9, "label": "SemiDisplay"},
@@ -92,6 +109,7 @@ OPTICAL_SPECS = [
         "default_wdth": 100.0,
         "track_units": -28,
         "space_track": -11,
+        "ppem_device_bands": TEXT_PPEM_DEVICE_BANDS,
         "feature_variations": TEXT_WEIGHT_VARIATIONS,
         "family": "CoreType SF Pro Text",
         "subfamily": "Regular",
@@ -105,6 +123,7 @@ OPTICAL_SPECS = [
         "default_wdth": None,
         "track_units": -28,
         "space_track": -11,
+        "ppem_device_bands": TEXT_PPEM_DEVICE_BANDS,
         "feature_variations": TEXT_WEIGHT_VARIATIONS,
         "family": "CoreType SF Pro Text",
         "subfamily": "Italic",
@@ -116,8 +135,9 @@ OPTICAL_SPECS = [
         "is_italic": False,
         "opsz": 28.0,
         "default_wdth": 100.0,
-        "track_units": -26,
-        "space_track": -12,
+        "track_units": 16,
+        "space_track": 6,
+        "ppem_device_bands": DISPLAY_PPEM_DEVICE_BANDS,
         "feature_variations": DISPLAY_WEIGHT_VARIATIONS,
         "family": "CoreType SF Pro Display",
         "subfamily": "Regular",
@@ -129,8 +149,9 @@ OPTICAL_SPECS = [
         "is_italic": True,
         "opsz": 28.0,
         "default_wdth": None,
-        "track_units": -26,
-        "space_track": -12,
+        "track_units": 16,
+        "space_track": 6,
+        "ppem_device_bands": DISPLAY_PPEM_DEVICE_BANDS,
         "feature_variations": DISPLAY_WEIGHT_VARIATIONS,
         "family": "CoreType SF Pro Display",
         "subfamily": "Italic",
@@ -144,6 +165,7 @@ OPTICAL_SPECS = [
         "default_wdth": 100.0,
         "track_units": -28,
         "space_track": -11,
+        "ppem_device_bands": None,
         "feature_variations": FLEX_2D_VARIATIONS,
         "family": "CoreType SF Pro Flex",
         "subfamily": "Regular",
@@ -257,12 +279,39 @@ def subset_font(font: TTFont) -> None:
     subsetter.subset(font)
 
 
-def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int):
+def _build_ppem_device(bands):
+    """Build an OpenType GPOS HintingDevice (`otTables.Device`) from (start_ppem, end_ppem, delta_px) bands."""
+    if not bands:
+        return None
+    start_size = min(b[0] for b in bands)
+    end_size = max(b[1] for b in bands)
+    deltas = [0] * (end_size - start_size + 1)
+    for lo, hi, px in bands:
+        for p in range(lo, hi + 1):
+            deltas[p - start_size] = int(px)
+    mn, mx = min(deltas), max(deltas)
+    if mn == 0 and mx == 0:
+        return None
+    dev = otTables.Device()
+    dev.StartSize = start_size
+    dev.EndSize = end_size
+    dev.DeltaValue = deltas
+    if -2 <= mn and mx <= 1:
+        dev.DeltaFormat = 1
+    elif -8 <= mn and mx <= 7:
+        dev.DeltaFormat = 2
+    else:
+        dev.DeltaFormat = 3
+    return dev
+
+
+def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int, ppem_device_bands=None):
     """Build a GPOS LookupType 1 (SinglePos Format 2) lookup for calibrated Apple tracking."""
     hmtx = font["hmtx"]
     cmap = font.getBestCmap() or {}
     glyph_order = font.getGlyphOrder()
     glyph_id_map = {g: i for i, g in enumerate(glyph_order)}
+    ppem_dev = _build_ppem_device(ppem_device_bands)
 
     # Build reverse map glyph -> primary codepoint and collect PUA/SF Symbol glyphs so icon
     # glyphs retain 100% native Apple sidebearings and never bloat/overflow SinglePos subtables.
@@ -289,6 +338,7 @@ def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int):
     )
 
     adjustments = []
+    has_any_device = False
     for gname in glyph_order:
         if (
             gname == ".notdef"
@@ -308,6 +358,7 @@ def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int):
             if cat in ("Mn", "Me", "Cf", "Cc", "Co"):
                 continue
 
+        allow_device = False
         is_digit = (cp is not None and 0x0030 <= cp <= 0x0039) or gname.split(".")[0] in digit_prefixes
         if is_digit:
             # Keep Semi-Display/Display/Bold/Heavy (>= -36) digits at pure 0 UPM; gentle -8 UPM on Text (-44)
@@ -335,14 +386,16 @@ def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int):
             delta = int(round(track_units * 0.50))
             x_place = int(round(delta / 2.0))
         elif cat == "Lu":
-            # Uppercase letters & ALL-CAPS iOS section headers -> 75% tracking (-34 Text / -20 Display)
+            # Uppercase letters & ALL-CAPS iOS section headers -> 75% tracking
             delta = int(round(track_units * 0.75))
             x_place = int(round(delta / 2.0))
+            allow_device = (aw > 620)
         else:
             delta = track_units
             x_place = int(round(delta / 2.0))
+            allow_device = (aw > 620)
 
-        if delta == 0:
+        if delta == 0 and not (ppem_dev is not None and allow_device):
             continue
 
         # Safety clamp: never allow advance width to drop below 40% of original
@@ -352,6 +405,9 @@ def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int):
         val = otTables.ValueRecord()
         val.XPlacement = x_place
         val.XAdvance = delta
+        if ppem_dev is not None and allow_device:
+            val.XAdvDevice = ppem_dev
+            has_any_device = True
         adjustments.append((glyph_id_map[gname], gname, val))
 
     if not adjustments:
@@ -366,8 +422,12 @@ def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int):
     subtable = otTables.SinglePos()
     subtable.Format = 2
     subtable.Coverage = cov
-    # ValueFormat: bit 0 (0x0001) = XPlacement, bit 2 (0x0004) = XAdvance
-    subtable.ValueFormat = 0x0005
+    # ValueFormat: bit 0 (0x0001) = XPlacement, bit 2 (0x0004) = XAdvance, bit 6 (0x0040) = XAdvDevice
+    subtable.ValueFormat = 0x0045 if has_any_device else 0x0005
+    if has_any_device:
+        for _gid, _gname, vr in adjustments:
+            if not hasattr(vr, "XAdvDevice"):
+                vr.XAdvDevice = None
     subtable.Value = [item[2] for item in adjustments]
     subtable.ValueCount = len(adjustments)
 
@@ -379,20 +439,20 @@ def _build_tracking_lookup(font: "TTFont", track_units: int, space_track: int):
     return lookup, len(adjustments)
 
 
-def bake_gpos_tracking(font: "TTFont", track_units: int, space_track: int):
+def bake_gpos_tracking(font: "TTFont", track_units: int, space_track: int, ppem_device_bands=None):
     """
     Inject Apple's calibrated iOS tracking as a non-destructive OpenType GPOS
     SinglePos (LookupType 1) lookup attached to the default-on `kern` feature.
     Returns (tracked_glyph_count, lookup_index).
     """
-    if track_units == 0 or "GPOS" not in font:
+    if (track_units == 0 and not ppem_device_bands) or "GPOS" not in font:
         return 0, None
 
     gpos = font["GPOS"].table
     if not gpos.LookupList or not gpos.FeatureList:
         return 0, None
 
-    lookup, count = _build_tracking_lookup(font, track_units, space_track)
+    lookup, count = _build_tracking_lookup(font, track_units, space_track, ppem_device_bands=ppem_device_bands)
     if lookup is None:
         return 0, None
 
@@ -467,6 +527,7 @@ def bake_gpos_feature_variations(
     font: "TTFont",
     default_lookup_idx: int,
     rules: list,
+    ppem_device_bands=None,
 ) -> int:
     """
     Attach ordered OpenType GPOS 1.1 FeatureVariations records across any combination of
@@ -527,7 +588,12 @@ def bake_gpos_feature_variations(
         if cache_key in lookup_cache:
             alt_lookup_idx = lookup_cache[cache_key]
         else:
-            alt_lookup, _cnt = _build_tracking_lookup(font, rule["track_units"], rule["space_track"])
+            alt_lookup, _cnt = _build_tracking_lookup(
+                font,
+                rule["track_units"],
+                rule["space_track"],
+                ppem_device_bands=ppem_device_bands,
+            )
             if alt_lookup is None:
                 continue
             alt_lookup_idx = len(gpos.LookupList.Lookup)
@@ -669,11 +735,16 @@ def build_optical_master(src_path: Path, out_path: Path, spec: dict) -> None:
 
         font = instantiateVariableFont(font, axis_limits, inplace=True)
 
-        tracked, default_lookup_idx = bake_gpos_tracking(font, spec["track_units"], spec["space_track"])
+        ppem_bands = spec.get("ppem_device_bands")
+        tracked, default_lookup_idx = bake_gpos_tracking(
+            font, spec["track_units"], spec["space_track"], ppem_device_bands=ppem_bands
+        )
         fv_count = 0
         fv_rules = spec.get("feature_variations") or []
         if fv_rules and default_lookup_idx is not None:
-            fv_count = bake_gpos_feature_variations(font, default_lookup_idx, fv_rules)
+            fv_count = bake_gpos_feature_variations(
+                font, default_lookup_idx, fv_rules, ppem_device_bands=ppem_bands
+            )
         calibrate_vertical_metrics(font)
         set_name_records(font, spec["family"], spec["subfamily"], spec["ps_name"])
 
@@ -952,9 +1023,9 @@ def audit_built_fonts(out_dir: Path) -> None:
                 )
 
     print(
-        f"[CoreType] Vertical metrics, continuous opsz, MiSans avar & 2D GPOS FeatureVariations audit PASSED "
+        f"[CoreType] Vertical metrics, continuous opsz, MiSans avar & 2D GPOS FeatureVariations+XAdvDevice audit PASSED "
         f"(ascent={ANDROID_ASCENT}, descent={ANDROID_DESCENT}, ratio={(ANDROID_ASCENT - ANDROID_DESCENT)/2048.0:.4f}, "
-        f"Text wght[-28/-22/-16/-10], Display wght[-14/-26/-20/-14], Flex 2D[10 rules], MiSans avar[330->400], GMS-Bold opsz=24)"
+        f"Text wght[-28/-22/-16/-10]+ppemDev, Display wght[+22/+16/+18/+20]+ppemDev, Flex 2D[10 rules], MiSans avar[330->400], GMS-Bold opsz=24)"
     )
 
 
