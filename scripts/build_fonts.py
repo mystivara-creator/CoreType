@@ -907,6 +907,38 @@ GMS_STATIC_SPECS = [
 ]
 
 
+def _strip_gpos_hinting_devices(font: "TTFont") -> None:
+    """Remove GPOS HintingDevice (DeltaFormat 1..3) tables prior to varLib instancing.
+
+    Older fontTools (e.g. Ubuntu's python3-fonttools) assert `dev.DeltaFormat == 0x8000`
+    inside varLib.merger when instancing a variable font that contains GPOS HintingDevice
+    tables. Stripping HintingDevice on the in-memory copy before `instantiateVariableFont`
+    keeps static GMS instances 100% compatible across all fontTools versions.
+    """
+    if "GPOS" not in font or not font["GPOS"].table.LookupList:
+        return
+    for lookup in font["GPOS"].table.LookupList.Lookup:
+        for st in lookup.SubTable:
+            inner = getattr(st, "ExtSubTable", st)
+            vf = getattr(inner, "ValueFormat", 0)
+            if not (vf & 0x0040):
+                continue
+            vals = getattr(inner, "Value", None)
+            if isinstance(vals, list):
+                has_var_idx = False
+                for vr in vals:
+                    dev = getattr(vr, "XAdvDevice", None)
+                    if dev is not None and getattr(dev, "DeltaFormat", None) != 0x8000:
+                        vr.XAdvDevice = None
+                    elif dev is not None:
+                        has_var_idx = True
+                if not has_var_idx:
+                    inner.ValueFormat = vf & ~0x0040
+                    for vr in vals:
+                        if hasattr(vr, "XAdvDevice"):
+                            delattr(vr, "XAdvDevice")
+
+
 def build_gms_static_instances(out_dir: Path) -> None:
     """
     Build two ultra-lean static SF Pro instances (~250 KB each) from our already-calibrated
@@ -918,6 +950,7 @@ def build_gms_static_instances(out_dir: Path) -> None:
         src_path = out_dir / spec["src_master"]
         dst_path = out_dir / spec["out"]
         with TTFont(str(src_path)) as font:
+            _strip_gpos_hinting_devices(font)
             font = instantiateVariableFont(font, spec["coords"], inplace=True)
             if "GPOS" in font and getattr(font["GPOS"].table, "FeatureVariations", None) is not None:
                 font["GPOS"].table.FeatureVariations = None
