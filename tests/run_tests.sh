@@ -159,6 +159,21 @@ assert_grep 'MiSansJapaneseVF\.ttf' "$TMP_DIR/font_fallback.xml" "Preserved Japa
 assert_grep 'NotoColorEmoji\.ttf' "$TMP_DIR/font_fallback.xml" "Preserved NotoColorEmoji fallback"
 assert_grep 'CommentedOut\.ttf' "$TMP_DIR/font_fallback.xml" "Preserved commented-out <family> block verbatim"
 
+# Regression: True Italic opt-in (CT_TRUE_ITALIC=1) on HyperOS 3/4 (no stock Roboto*Italic.ttf) must validate cleanly
+CT_TRUE_ITALIC=1
+ct_resolve_stock_slots "$HOS3_FONTS"
+if [ "$CT_SLOT_ITAL" = "CoreType-SFPro-Text-Italic.ttf" ] \
+    && [ "$CT_SLOT_DITAL" = "CoreType-SFPro-Display-Italic.ttf" ] \
+    && ct_patch_font_xml "$TMP_DIR/hyperos3_fallback.xml" "$TMP_DIR/font_fallback_true_italic.xml" "native_pro" \
+    && grep -q 'CoreType-SFPro-Text-Italic\.ttf' "$TMP_DIR/font_fallback_true_italic.xml" \
+    && grep -q 'CoreType-SFPro-Display-Italic\.ttf' "$TMP_DIR/font_fallback_true_italic.xml"; then
+    pass "True Italic opt-in (CT_TRUE_ITALIC=1) patched & validated cleanly on HyperOS 3/4"
+else
+    fail "True Italic opt-in failed XML validation on HyperOS 3/4"
+fi
+CT_TRUE_ITALIC=0
+ct_resolve_stock_slots "$HOS3_FONTS"
+
 printf '=== Test 2: HyperOS 1 / Classic AOSP Stock-Slot & NotoSansCJK Fallback ===\n'
 AOSP_FONTS="$TMP_DIR/aosp_fonts"
 mkdir -p "$AOSP_FONTS"

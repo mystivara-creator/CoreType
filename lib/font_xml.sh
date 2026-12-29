@@ -367,7 +367,12 @@ ct_validate_font_xml() {
     grep -q 'CoreType Dual-Optical' "$_xml" || return 1
 
     # Zero-crash guarantee: NEVER allow non-stock CoreType-SFPro-*.ttf filenames in XML
-    if grep -q 'CoreType-SFPro' "$_xml"; then
+    # except explicitly opted-in True Italic slots on ROMs lacking stock Roboto*Italic.ttf.
+    if [ "${CT_TRUE_ITALIC:-0}" = "1" ] && [ "${CT_STOCK_ITAL_AVAIL:-0}" = "0" ]; then
+        if grep -E 'CoreType-SFPro' "$_xml" | grep -qvE 'CoreType-SFPro-(Text|Display)-Italic\.ttf'; then
+            return 1
+        fi
+    elif grep -q 'CoreType-SFPro' "$_xml"; then
         return 1
     fi
 
